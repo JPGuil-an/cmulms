@@ -168,6 +168,6 @@ Done:
 - Privacy notice page, server-enforced acknowledgement, consent log (privacy notice and each exam disclosure), retention jobs `lms:purge-exam-integrity` and `lms:purge-notifications`.
 - Hardening: security headers middleware, tightened CORS, every API route throttled and authenticated (tested), admin System page, audit log date filters.
 - Route-level code splitting (main bundle 607 kB to 446 kB), Playwright E2E suite (4 tests, local Edge).
-- Tests: Pest 182, Vitest 54, Playwright 4.
+- Tests: Pest 171, Vitest 54, Playwright 4.
 
 Left: docs/PRIVACY.md (DPO checklist), backup and restore doc, k6 script and docs/LOAD_TEST.md, DECISIONS entries for Phase 6, PLAN ticks, README update.
