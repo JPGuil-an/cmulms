@@ -31,6 +31,10 @@ npm run dev                            # http://localhost:5173 (proxies /api to 
 ```
 
 Demo accounts (seeded, password `password123`): admin `ADMIN-001`, teachers `T-0001` and `T-0002`, students `2026-00001` … `2026-00060`.
+More dummy data (6 teachers with 2 courses each, 6 sections, 180 students with random passwords):
+`php artisan lms:demo-data` (options `--teachers`, `--students`, `--password=<one for all>`). It writes the logins to
+`backend/storage/app/demo-credentials.csv` (git-ignored; plain-text passwords, demo only). Running it again keeps the same
+people and gives them new passwords. It refuses to run in production.
 A sample import file is in [docs/samples/students-sample.csv](docs/samples/students-sample.csv).
 A sample Aiken question file is in [docs/samples/sql-basics-aiken.txt](docs/samples/sql-basics-aiken.txt); the seeder imports it into IT 221 and publishes "Quiz 1: SQL basics" (sign in as `2026-00001` to take it).
 
