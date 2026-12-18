@@ -118,3 +118,112 @@ export interface AuditLog {
   meta: Record<string, unknown> | null;
   created_at: string;
 }
+
+// ---- Class space (Phase 2) ----
+
+export type ActivityType = 'quiz' | 'assignment' | 'reading' | 'attendance';
+export type ProgressStatus = 'not_started' | 'in_progress' | 'done' | 'late' | 'missed';
+
+export interface Activity {
+  id: number;
+  course_id: number;
+  type: ActivityType;
+  title: string;
+  visible_at: string | null;
+  opens_at: string | null;
+  due_at: string | null;
+  time_limit_minutes: number | null;
+  points: string | null;
+  ref: { type: string; id: number } | null;
+  my_status?: ProgressStatus;
+  my_completed_at?: string | null;
+  completed_count?: number;
+}
+
+export interface Attachment {
+  id: number;
+  kind: 'file' | 'link';
+  name: string;
+  url: string;
+  mime: string | null;
+  size: number | null;
+}
+
+export interface Post {
+  id: number;
+  course_id: number;
+  type: 'announcement' | 'material';
+  title: string;
+  body: string | null;
+  is_pinned: boolean;
+  comments_enabled: boolean;
+  publish_at: string | null;
+  is_scheduled: boolean;
+  author?: { id: number; full_name: string; role: Role };
+  attachments?: Attachment[];
+  comments_count?: number;
+  activity?: Activity | null;
+  created_at: string;
+  updated_at: string;
+  can: { update: boolean; comment: boolean };
+}
+
+export interface Comment {
+  id: number;
+  body: string;
+  user: { id: number; full_name: string; role: Role };
+  created_at: string;
+  can: { delete: boolean };
+}
+
+export interface DashboardItem {
+  id: number;
+  type: ActivityType;
+  title: string;
+  course: { id: number; code: string; title: string };
+  opens_at: string | null;
+  due_at: string | null;
+  time_limit_minutes: number | null;
+  points: string | null;
+  status: ProgressStatus;
+  completed_at: string | null;
+  seconds_remaining: number | null;
+  ref: { type: string; id: number } | null;
+  completed_count?: number;
+  students_count?: number;
+}
+
+export type DashboardGroup = 'overdue' | 'due_soon' | 'upcoming' | 'completed';
+
+export interface StudentDashboard {
+  role: 'student';
+  server_now: string;
+  due_soon_hours: number;
+  groups: Record<DashboardGroup, DashboardItem[]>;
+  counts: Record<DashboardGroup, number>;
+}
+
+export interface StaffDashboard {
+  role: 'teacher' | 'admin';
+  server_now: string;
+  courses: { id: number; code: string; title: string; students_count: number }[];
+  activities: DashboardItem[];
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  data: {
+    kind: 'announcement' | 'material' | 'activity' | 'deadline';
+    title: string;
+    excerpt?: string;
+    course_id: number;
+    course_code: string;
+    post_id?: number;
+    activity_id?: number | null;
+    due_at?: string | null;
+    url: string;
+  };
+  read_at: string | null;
+  created_at: string;
+}

@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { authApi } from '@/api/auth';
 import type { Role } from '@/api/types';
 import { cx } from '@/components/ui';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useAuth } from './auth';
 
 const NAV: { to: string; label: string; roles: Role[] }[] = [
@@ -53,6 +54,7 @@ export default function AppLayout() {
         <header className="flex items-center justify-between gap-3 border-b bg-white px-4 py-3">
           <button type="button" className="rounded p-2 text-slate-700 hover:bg-slate-100 md:hidden" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>☰</button>
           <div className="ml-auto flex items-center gap-3 text-sm">
+            {!user.must_change_password && <NotificationBell />}
             <div className="text-right">
               <p className="font-medium">{user.full_name}</p>
               <p className="text-xs capitalize text-slate-500">{user.role} · {user.id_number}</p>

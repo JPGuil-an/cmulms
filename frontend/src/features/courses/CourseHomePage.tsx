@@ -1,15 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import { coursesApi } from '@/api/courses';
-import { Alert, Badge, Button, Card, EmptyState, PageHeader, PageLoader, cx } from '@/components/ui';
+import { Alert, Badge, Button, PageHeader, PageLoader, cx } from '@/components/ui';
+import { CourseActivities } from '@/features/activities/CourseActivities';
+import { Stream } from '@/features/posts/Stream';
 import { CourseFormDialog } from './CourseFormDialog';
 import { Roster } from './Roster';
 
+type Tab = 'stream' | 'activities' | 'roster';
+
 export default function CourseHomePage() {
   const id = Number(useParams().courseId);
-  const [tab, setTab] = useState<'stream' | 'roster'>('stream');
+  const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
   const q = useQuery({ queryKey: ['course', id], queryFn: () => coursesApi.get(id) });
 
@@ -21,7 +25,14 @@ export default function CourseHomePage() {
     </Alert>;
   }
   const c = q.data!;
-  const tabs: { k: 'stream' | 'roster'; label: string }[] = [{ k: 'stream', label: 'Stream' }, ...(c.can.manage ? [{ k: 'roster' as const, label: 'Roster' }] : [])];
+  const tabs: { k: Tab; label: string }[] = [
+    { k: 'stream', label: 'Stream' },
+    { k: 'activities', label: 'Activities' },
+    ...(c.can.manage ? [{ k: 'roster' as const, label: 'Roster' }] : []),
+  ];
+  const requested = params.get('tab') as Tab | null;
+  const tab: Tab = tabs.some((t) => t.k === requested) ? requested! : 'stream';
+  const select = (k: Tab) => setParams(k === 'stream' ? {} : { tab: k }, { replace: true });
 
   return (
     <>
@@ -30,21 +41,17 @@ export default function CourseHomePage() {
         subtitle={<>{c.teacher?.full_name}{c.term ? ` · ${c.term.name}` : ''} {c.is_archived && <Badge>Archived</Badge>}</>}
         actions={c.can.update ? <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button> : undefined}
       />
-      <div role="tablist" aria-label="Course sections" className="mb-5 flex gap-1 border-b">
+      <div role="tablist" aria-label="Course sections" className="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b">
         {tabs.map((t) => (
-          <button key={t.k} role="tab" type="button" aria-selected={tab === t.k} onClick={() => setTab(t.k)}
-            className={cx('-mb-px border-b-2 px-4 py-2 text-sm font-medium', tab === t.k ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900')}>
+          <button key={t.k} id={`tab-${t.k}`} role="tab" type="button" aria-selected={tab === t.k} aria-controls="course-panel" onClick={() => select(t.k)}
+            className={cx('-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium', tab === t.k ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900')}>
             {t.label}
           </button>
         ))}
       </div>
-      <div role="tabpanel">
-        {tab === 'stream' && (
-          <Card className="p-5">
-            {c.description && <p className="mb-4 whitespace-pre-line text-sm text-slate-700">{c.description}</p>}
-            <EmptyState title="No posts yet">Announcements and materials will appear here.</EmptyState>
-          </Card>
-        )}
+      <div role="tabpanel" id="course-panel" aria-labelledby={`tab-${tab}`}>
+        {tab === 'stream' && <Stream course={c} />}
+        {tab === 'activities' && <CourseActivities course={c} />}
         {tab === 'roster' && c.can.manage && <Roster course={c} />}
       </div>
       {c.can.update && <CourseFormDialog open={editing} onClose={() => setEditing(false)} course={c} />}

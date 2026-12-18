@@ -23,4 +23,20 @@ return [
     ],
 
     'api_rate_per_minute' => (int) env('LMS_API_RATE_PER_MINUTE', 120),
+
+    'attachments' => [
+        'disk' => env('LMS_PRIVATE_DISK', 'local'),
+        'max_kb' => (int) env('LMS_ATTACHMENT_MAX_KB', 25600),
+        'mimes' => ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'odp', 'ods', 'txt', 'csv',
+            'zip', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'mp3', 'sql', 'json'],
+    ],
+
+    'dashboard' => [
+        // Undone activities due within this many hours are "Due soon".
+        'due_soon_hours' => (int) env('LMS_DUE_SOON_HOURS', 72),
+        'completed_limit' => 20,
+    ],
+
+    // Students get a reminder this many hours before an activity is due.
+    'reminder_hours' => (int) env('LMS_REMINDER_HOURS', 24),
 ];

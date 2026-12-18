@@ -14,11 +14,11 @@ Source of truth: [SPEC.md](../SPEC.md). Progress is tracked in [PROGRESS.md](PRO
 - [x] CSV student import: preview, confirm, queued job, idempotent upsert, name parsing, error report CSV
 - [x] Frontend: login, forced change password, layouts, route guards, course list, roster, CSV import wizard
 
-## Phase 2 — Class space and student dashboard
-- [ ] Posts (announcement/material), attachments, pinning, scheduled publish, comments toggle
-- [ ] Activities and activity_progress; notifications
-- [ ] `GET /me/dashboard` with `server_now` and Overdue / Due soon / Upcoming / Completed
-- [ ] Frontend stream, composer, dashboard with server-offset countdowns
+## Phase 2 — Class space and student dashboard (done)
+- [x] Posts (announcement/material), attachments, pinning, scheduled publish, comments toggle
+- [x] Activities and activity_progress; notifications
+- [x] `GET /me/dashboard` with `server_now` and Overdue / Due soon / Upcoming / Completed
+- [x] Frontend stream, composer, dashboard with server-offset countdowns
 
 ## Phase 3 — Attendance
 - [ ] Sessions with open/close/late thresholds, optional (rotating) code

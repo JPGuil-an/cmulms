@@ -40,3 +40,35 @@ export function formatRemaining(ms: number): string {
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m ${String(sec).padStart(2, '0')}s`;
 }
+
+/**
+ * <input type="datetime-local"> values are wall-clock times without a zone. The LMS runs on
+ * Philippine time (UTC+8, no DST), so we read and write them as Asia/Manila regardless of the
+ * device's own timezone setting.
+ */
+export function manilaInputToIso(value: string): string | null {
+  if (!value) return null;
+  return `${value.length === 16 ? `${value}:00` : value}+08:00`;
+}
+
+export function isoToManilaInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** "2 days 4 hours left" style text for screen readers and labels. */
+export function remainingLabel(ms: number): string {
+  if (ms <= 0) return 'past due';
+  const days = Math.floor(ms / 86_400_000);
+  const hours = Math.floor((ms % 86_400_000) / 3_600_000);
+  const mins = Math.floor((ms % 3_600_000) / 60_000);
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  if (days > 0) return `${plural(days, 'day')} ${plural(hours, 'hour')} left`;
+  if (hours > 0) return `${plural(hours, 'hour')} ${plural(mins, 'minute')} left`;
+  return `${plural(Math.max(1, mins), 'minute')} left`;
+}

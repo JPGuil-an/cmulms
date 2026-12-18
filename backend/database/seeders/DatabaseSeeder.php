@@ -4,9 +4,11 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\Course;
+use App\Models\Post;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\PostService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -55,6 +57,29 @@ class DatabaseSeeder extends Seeder
         $this->enrolSection($c1, $sections[1]);
         $this->enrolSection($c2, $sections[2]);
         $c2->coTeachers()->syncWithoutDetaching([$t1->id]);
+
+        $this->seedClassSpace($c1, $c2, $t1, $t2);
+    }
+
+    /** A few posts and readings so the stream and dashboard have something to show. */
+    private function seedClassSpace(Course $c1, Course $c2, User $t1, User $t2): void
+    {
+        if (Post::exists()) {
+            return;
+        }
+        $svc = app(PostService::class);
+        $svc->create($c1, $t1, ['type' => 'announcement', 'title' => 'Welcome to IT 221', 'is_pinned' => true,
+            'body' => "Welcome! Please read the course syllabus under Materials.\nConsultation hours: Tuesdays 1-3 PM."]);
+        $svc->create($c1, $t1, ['type' => 'material', 'title' => 'Course syllabus', 'body' => 'Grading system, policies and schedule.',
+            'to_read' => true, 'due_at' => now()->subDay()]);
+        $svc->create($c1, $t1, ['type' => 'material', 'title' => 'Chapter 1: The relational model', 'body' => 'Read sections 1.1 to 1.4.',
+            'to_read' => true, 'due_at' => now()->addHours(30)]);
+        $svc->create($c1, $t1, ['type' => 'material', 'title' => 'Chapter 2: ER modeling', 'body' => 'Read before our lab session.',
+            'to_read' => true, 'due_at' => now()->addDays(6)]);
+        $svc->create($c1, $t1, ['type' => 'announcement', 'title' => 'Quiz 1 next week', 'publish_at' => now()->addDay(),
+            'body' => 'Quiz 1 covers chapters 1 and 2. (Scheduled post: students see it tomorrow.)']);
+        $svc->create($c2, $t2, ['type' => 'material', 'title' => 'Big-O notation primer', 'body' => 'Short reading on asymptotic analysis.',
+            'to_read' => true, 'due_at' => now(config('lms.timezone'))->addDays(3)->setTime(23, 59)]);
     }
 
     private function enrolSection(Course $course, Section $section): void

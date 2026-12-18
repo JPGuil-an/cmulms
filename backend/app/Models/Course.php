@@ -46,6 +46,23 @@ class Course extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
+
+    /** Students with an active enrollment (query builder on users). */
+    public function activeStudents(): Builder
+    {
+        return User::query()->where('role', 'student')->where('is_active', true)
+            ->whereIn('id', $this->enrollments()->where('status', 'active')->select('user_id'));
+    }
+
     public function isTaughtBy(User $user): bool
     {
         return $this->teacher_id === $user->id

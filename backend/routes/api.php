@@ -1,13 +1,18 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ActivityController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\SectionController;
 use App\Http\Controllers\Api\V1\Admin\TermController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\LookupController;
+use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\StudentImportController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +43,27 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('courses/{course}/enroll', [EnrollmentController::class, 'store'])->name('courses.enroll');
         Route::delete('courses/{course}/enrollments/{user}', [EnrollmentController::class, 'destroy'])->name('courses.unenroll');
         Route::get('courses/{course}/roster', [EnrollmentController::class, 'roster'])->name('courses.roster');
+
+        // Class space
+        Route::get('courses/{course}/posts', [PostController::class, 'index'])->name('posts.index');
+        Route::post('courses/{course}/posts', [PostController::class, 'store'])->name('posts.store');
+        Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
+        Route::patch('posts/{post}', [PostController::class, 'update'])->name('posts.update');
+        Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+        Route::post('posts/{post}/attachments', [AttachmentController::class, 'store'])->name('attachments.store');
+        Route::get('attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
+        Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
+        Route::get('posts/{post}/comments', [CommentController::class, 'index'])->name('comments.index');
+        Route::post('posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:20,1')->name('comments.store');
+        Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+        // Activities, dashboard, notifications
+        Route::get('courses/{course}/activities', [ActivityController::class, 'index'])->name('activities.index');
+        Route::post('activities/{activity}/progress', [ActivityController::class, 'progress'])->name('activities.progress');
+        Route::get('me/dashboard', [MeController::class, 'dashboard'])->name('me.dashboard');
+        Route::get('me/notifications', [MeController::class, 'notifications'])->name('me.notifications');
+        Route::post('me/notifications/read-all', [MeController::class, 'readAllNotifications'])->name('me.notifications.read-all');
+        Route::post('me/notifications/{id}/read', [MeController::class, 'readNotification'])->name('me.notifications.read');
 
         // Teacher + admin tools
         Route::middleware('role:admin,teacher')->group(function () {

@@ -13,6 +13,19 @@ vi.mock('@/api/courses', () => ({
   lookupApi: {},
 }));
 
+vi.mock('@/api/activities', () => ({
+  activitiesApi: {
+    dashboard: vi.fn().mockResolvedValue({
+      role: 'student', server_now: new Date().toISOString(), due_soon_hours: 72,
+      groups: { overdue: [], due_soon: [], upcoming: [], completed: [] },
+      counts: { overdue: 0, due_soon: 0, upcoming: 0, completed: 0 },
+    }),
+  },
+}));
+vi.mock('@/api/notifications', () => ({
+  notificationsApi: { list: vi.fn().mockResolvedValue({ data: [], meta: { unread_count: 0 } }) },
+}));
+
 const user = (over = {}) => ({ id: 1, id_number: '2026-00001', first_name: 'Juan', last_name: 'Dela Cruz', full_name: 'Juan Dela Cruz', role: 'student', ...over });
 
 beforeEach(() => {

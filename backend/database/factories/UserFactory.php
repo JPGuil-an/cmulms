@@ -20,7 +20,7 @@ class UserFactory extends Factory
         $last = fake()->lastName();
 
         return [
-            'id_number' => (string) fake()->unique()->numerify('2026-#####'),
+            'id_number' => (string) fake()->unique()->numerify('U-#######'), // never collides with 2026-xxxxx IDs in import tests
             'first_name' => $first,
             'last_name' => $last,
             'full_name' => "$first $last",
