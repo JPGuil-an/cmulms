@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AttemptService;
 use App\Services\AttendanceService;
 use App\Services\DeadlineReminders;
 use App\Services\PostService;
@@ -22,7 +23,12 @@ Artisan::command('lms:purge-attendance-photos', function (AttendanceService $att
     $this->info('Deleted '.$attendance->purgePhotos().' attendance photo(s) past retention.');
 })->purpose('Delete attendance photos older than the retention period (records are kept)');
 
+Artisan::command('lms:sweep-attempts', function (AttemptService $attempts) {
+    $this->info('Auto-submitted '.$attempts->sweep().' overdue attempt(s).');
+})->purpose('Backup for the delayed job: submit attempts whose time is up');
+
 Schedule::command('lms:publish-scheduled-posts')->everyMinute()->withoutOverlapping();
 Schedule::command('lms:deadline-reminders')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('lms:finalize-attendance')->everyMinute()->withoutOverlapping();
 Schedule::command('lms:purge-attendance-photos')->dailyAt('02:30')->withoutOverlapping();
+Schedule::command('lms:sweep-attempts')->everyMinute()->withoutOverlapping();

@@ -18,6 +18,7 @@ export const DASHBOARD_KEY = ['me', 'dashboard'] as const;
 
 export function itemLink(i: DashboardItem) {
   if (i.ref?.type === 'post') return `/courses/${i.course.id}#post-${i.ref.id}`;
+  if (i.ref?.type === 'quiz') return `/courses/${i.course.id}/quizzes/${i.ref.id}`;
   if (i.ref?.type === 'attendancesession') return `/courses/${i.course.id}/attendance/${i.ref.id}`;
   return `/courses/${i.course.id}?tab=activities`;
 }

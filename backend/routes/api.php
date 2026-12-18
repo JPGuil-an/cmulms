@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\SectionController;
 use App\Http\Controllers\Api\V1\Admin\TermController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\AttachmentController;
+use App\Http\Controllers\Api\V1\AttemptController;
 use App\Http\Controllers\Api\V1\AttendanceRecordController;
 use App\Http\Controllers\Api\V1\AttendanceSessionController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -15,6 +16,9 @@ use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PostController;
+use App\Http\Controllers\Api\V1\QuestionController;
+use App\Http\Controllers\Api\V1\QuestionPoolController;
+use App\Http\Controllers\Api\V1\QuizController;
 use App\Http\Controllers\Api\V1\StudentImportController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +38,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     // Login is throttled by LoginThrottle (3 per id_number|ip); this is a coarse per-IP flood guard.
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:30,1')->name('auth.login');
+
+    // Exam autosave and event batches: a separate, higher rate limit (SPEC §7).
+    Route::middleware(['auth:sanctum', 'throttle:exam', 'password.changed'])->group(function () {
+        Route::put('attempts/{attempt}/answers/{question}', [AttemptController::class, 'answer'])->whereNumber('question')->name('attempts.answer');
+        Route::post('attempts/{attempt}/events', [AttemptController::class, 'events'])->name('attempts.events');
+    });
 
     Route::middleware(['auth:sanctum', 'throttle:api', 'password.changed', 'track.activity'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
@@ -75,6 +85,36 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::patch('attendance-records/{record}', [AttendanceRecordController::class, 'update'])->name('attendance-records.update');
         Route::get('attendance-records/{record}/photo', [AttendanceRecordController::class, 'photo'])
             ->middleware('signed:relative')->name('attendance-records.photo');
+
+        // Question bank (course staff)
+        Route::get('courses/{course}/pools', [QuestionPoolController::class, 'index'])->name('pools.index');
+        Route::post('courses/{course}/pools', [QuestionPoolController::class, 'store'])->name('pools.store');
+        Route::get('pools/{pool}', [QuestionPoolController::class, 'show'])->name('pools.show');
+        Route::patch('pools/{pool}', [QuestionPoolController::class, 'update'])->name('pools.update');
+        Route::delete('pools/{pool}', [QuestionPoolController::class, 'destroy'])->name('pools.destroy');
+        Route::post('pools/{pool}/questions', [QuestionController::class, 'store'])->name('questions.store');
+        Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
+        Route::delete('questions/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
+        Route::post('questions/{question}/duplicate', [QuestionController::class, 'duplicate'])->name('questions.duplicate');
+        Route::post('pools/{pool}/import-aiken/preview', [QuestionController::class, 'aikenPreview'])->name('pools.aiken.preview');
+        Route::post('pools/{pool}/import-aiken/confirm', [QuestionController::class, 'aikenConfirm'])->name('pools.aiken.confirm');
+
+        // Quizzes
+        Route::get('courses/{course}/quizzes', [QuizController::class, 'index'])->name('quizzes.index');
+        Route::post('courses/{course}/quizzes', [QuizController::class, 'store'])->name('quizzes.store');
+        Route::get('quizzes/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
+        Route::patch('quizzes/{quiz}', [QuizController::class, 'update'])->name('quizzes.update');
+        Route::delete('quizzes/{quiz}', [QuizController::class, 'destroy'])->name('quizzes.destroy');
+        Route::put('quizzes/{quiz}/pool-rules', [QuizController::class, 'rules'])->name('quizzes.rules');
+        Route::get('quizzes/{quiz}/disclosure', [QuizController::class, 'disclosure'])->name('quizzes.disclosure');
+        Route::post('quizzes/{quiz}/attempts', [QuizController::class, 'start'])->middleware('throttle:20,1')->name('quizzes.start');
+        Route::get('quizzes/{quiz}/attempts', [QuizController::class, 'attempts'])->name('quizzes.attempts');
+        Route::post('quizzes/{quiz}/extra-attempt', [QuizController::class, 'extraAttempt'])->name('quizzes.extra-attempt');
+        Route::get('attempts/{attempt}', [AttemptController::class, 'show'])->name('attempts.show');
+        Route::post('attempts/{attempt}/submit', [AttemptController::class, 'submit'])->name('attempts.submit');
+        Route::post('attempts/{attempt}/extra-time', [AttemptController::class, 'extraTime'])->name('attempts.extra-time');
+        Route::post('attempts/{attempt}/reopen', [AttemptController::class, 'reopen'])->name('attempts.reopen');
+        Route::post('attempts/{attempt}/force-submit', [AttemptController::class, 'forceSubmit'])->name('attempts.force-submit');
 
         // Activities, dashboard, notifications
         Route::get('courses/{course}/activities', [ActivityController::class, 'index'])->name('activities.index');

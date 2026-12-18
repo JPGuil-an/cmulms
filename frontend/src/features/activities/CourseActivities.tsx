@@ -23,6 +23,7 @@ export function CourseActivities({ course }: { course: Course }) {
             <Td>
               <span className="text-xs uppercase text-slate-500">{ACTIVITY_LABEL[a.type]}</span><br />
               {a.ref?.type === 'post' ? <Link to={`/courses/${course.id}#post-${a.ref.id}`} className="font-medium hover:underline">{a.title}</Link>
+                : a.ref?.type === 'quiz' ? <Link to={`/courses/${course.id}/quizzes/${a.ref.id}`} className="font-medium hover:underline">{a.title}</Link>
                 : a.ref?.type === 'attendancesession' ? <Link to={`/courses/${course.id}/attendance/${a.ref.id}`} className="font-medium hover:underline">{a.title}</Link>
                 : <span className="font-medium">{a.title}</span>}
               {a.visible_at && new Date(a.visible_at) > new Date() && course.can.manage && <span className="ml-2 text-xs text-slate-500">(visible {formatDateTime(a.visible_at)})</span>}

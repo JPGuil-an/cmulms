@@ -27,12 +27,12 @@ Source of truth: [SPEC.md](../SPEC.md). Progress is tracked in [PROGRESS.md](PRO
 - [x] Teacher roster with audited overrides, private storage + signed URLs, retention job
 
 ## Phase 4 — Quiz engine
-- [ ] Pools, questions, options; Aiken parser with line-numbered preview
-- [ ] Quizzes, pool rules, settings
-- [ ] Transactional start/resume with lock; randomized persisted layout; grade by option ID
-- [ ] Server timer, delayed force-submit job, scheduler sweep, grace window
-- [ ] Idempotent autosave, batched events, honesty-gated submit, auto-grading
-- [ ] Extra time, reopen, extra attempt (audited)
+- [x] Pools, questions, options; Aiken parser with line-numbered preview
+- [x] Quizzes, pool rules, settings
+- [x] Transactional start/resume with lock; randomized persisted layout; grade by option ID
+- [x] Server timer, delayed force-submit job, scheduler sweep, grace window
+- [x] Idempotent autosave, batched events, honesty-gated submit, auto-grading
+- [x] Extra time, reopen, extra attempt (audited)
 
 ## Phase 5 — Exam integrity and exam frontend
 - [ ] Disclosure, system check, ExamShell, CameraTile (local only), MediaPipe face events

@@ -270,3 +270,135 @@ export interface AttendanceRoster {
   summary: { students: number; present: number; late: number; absent: number; excused: number; pending: number };
   server_now: string;
 }
+
+// ----- Question bank and quizzes -----
+
+export type QuestionType = 'single' | 'true_false';
+
+export interface QuestionOption { id: number; body: string; is_correct: boolean; position: number }
+
+export interface Question {
+  id: number;
+  pool_id: number;
+  type: QuestionType;
+  body: string;
+  points: string;
+  difficulty: 'easy' | 'medium' | 'hard' | null;
+  explanation: string | null;
+  used: boolean;
+  options: QuestionOption[];
+}
+
+export interface QuestionPool {
+  id: number;
+  course_id: number;
+  name: string;
+  description: string | null;
+  tags: string[];
+  questions_count?: number;
+  questions?: Question[];
+}
+
+export interface AikenPreview {
+  questions: { line: number; type: QuestionType; body: string; options: { body: string; is_correct: boolean }[] }[];
+  errors: { line: number; message: string }[];
+  can_import: boolean;
+}
+
+export type ReviewWhen = 'immediately' | 'after_close' | 'never';
+
+export interface QuizRule { pool_id: number; pool_name?: string; pick_count: number; points_override: string | null; available?: number }
+
+export interface Quiz {
+  id: number;
+  course_id: number;
+  title: string;
+  instructions: string | null;
+  opens_at: string | null;
+  closes_at: string | null;
+  time_limit_minutes: number | null;
+  max_attempts: number;
+  scoring_method: 'highest' | 'last' | 'average';
+  shuffle_questions: boolean;
+  shuffle_options: boolean;
+  camera_required: boolean;
+  fullscreen_required: boolean;
+  desktop_only: boolean;
+  violation_policy: 'log_only' | 'warn' | 'auto_submit';
+  violation_threshold: number | null;
+  review_settings: { show_score: ReviewWhen; show_answers: ReviewWhen };
+  disclosure_version: string;
+  is_published: boolean;
+  state: 'upcoming' | 'open' | 'closed';
+  question_count: number;
+  total_points?: number;
+  rules?: QuizRule[];
+  attempts_count?: number;
+  my?: {
+    attempts_used: number;
+    attempts_allowed: number;
+    in_progress_attempt_id: number | null;
+    kept_score: number | null;
+    attempts: { id: number; attempt_no: number; status: AttemptStatus; started_at: string; submitted_at: string | null;
+      submit_type: SubmitType | null; score: string | null; max_score: string }[];
+  };
+  can: { manage: boolean; take: boolean };
+}
+
+export type AttemptStatus = 'in_progress' | 'submitted' | 'graded';
+export type SubmitType = 'manual' | 'auto_timeout' | 'auto_violation' | 'teacher_forced';
+
+export interface AttemptQuestionView {
+  id: number;
+  position: number;
+  type: QuestionType;
+  body: string;
+  points: string;
+  options: { id: number; body: string; is_correct?: boolean }[];
+  answer: { option_id: number | null; client_seq: number } | null;
+  result: { is_correct: boolean; points_awarded: string } | null;
+  explanation: string | null;
+  change_count: number | null;
+}
+
+export interface AttemptView {
+  id: number;
+  quiz: { id: number; course_id: number; title: string; instructions: string | null; time_limit_minutes: number | null;
+    camera_required: boolean; fullscreen_required: boolean; violation_policy: string; violation_threshold: number | null };
+  attempt_no: number;
+  status: AttemptStatus;
+  started_at: string;
+  ends_at: string | null;
+  submitted_at: string | null;
+  submit_type: SubmitType | null;
+  max_score: string;
+  extra_time_seconds: number;
+  remaining_seconds: number | null;
+  server_now: string;
+  score: string | null;
+  questions: AttemptQuestionView[];
+  review?: { score_visible: boolean; answers_visible: boolean; show_score: ReviewWhen; show_answers: ReviewWhen };
+  resumed?: boolean;
+  // Staff view only
+  student?: { id: number; id_number: string; full_name: string };
+  device?: Record<string, string | null>;
+  events?: { type: string; occurred_at: string; client_at: string | null; duration_ms: number | null; meta: unknown }[];
+  honesty_accepted_at?: string | null;
+}
+
+export interface QuizAttemptsRow {
+  student: { id: number; id_number: string; full_name: string };
+  attempts_allowed: number;
+  kept_score: number | null;
+  attempts: { id: number; attempt_no: number; status: AttemptStatus; started_at: string; ends_at: string | null;
+    submitted_at: string | null; submit_type: SubmitType | null; score: string | null; max_score: string; extra_time_seconds: number }[];
+}
+
+export interface Disclosure {
+  version: string;
+  title: string;
+  items: { data: string; purpose: string }[];
+  statements: string[];
+  dpo_contact: string;
+  quiz: { camera_required: boolean; fullscreen_required: boolean; desktop_only: boolean; violation_policy: string; violation_threshold: number | null };
+}

@@ -6,11 +6,13 @@ import { coursesApi } from '@/api/courses';
 import { Alert, Badge, Button, PageHeader, PageLoader, cx } from '@/components/ui';
 import { CourseActivities } from '@/features/activities/CourseActivities';
 import { AttendanceTab } from '@/features/attendance/AttendanceTab';
+import { QuestionBankTab } from '@/features/questionBank/QuestionBankTab';
+import { QuizzesTab } from '@/features/quizzes/QuizzesTab';
 import { Stream } from '@/features/posts/Stream';
 import { CourseFormDialog } from './CourseFormDialog';
 import { Roster } from './Roster';
 
-type Tab = 'stream' | 'activities' | 'attendance' | 'roster';
+type Tab = 'stream' | 'activities' | 'quizzes' | 'attendance' | 'bank' | 'roster';
 
 export default function CourseHomePage() {
   const id = Number(useParams().courseId);
@@ -29,8 +31,9 @@ export default function CourseHomePage() {
   const tabs: { k: Tab; label: string }[] = [
     { k: 'stream', label: 'Stream' },
     { k: 'activities', label: 'Activities' },
+    { k: 'quizzes', label: 'Quizzes' },
     { k: 'attendance', label: 'Attendance' },
-    ...(c.can.manage ? [{ k: 'roster' as const, label: 'Roster' }] : []),
+    ...(c.can.manage ? [{ k: 'bank' as const, label: 'Question bank' }, { k: 'roster' as const, label: 'Roster' }] : []),
   ];
   const requested = params.get('tab') as Tab | null;
   const tab: Tab = tabs.some((t) => t.k === requested) ? requested! : 'stream';
@@ -54,7 +57,9 @@ export default function CourseHomePage() {
       <div role="tabpanel" id="course-panel" aria-labelledby={`tab-${tab}`}>
         {tab === 'stream' && <Stream course={c} />}
         {tab === 'activities' && <CourseActivities course={c} />}
+        {tab === 'quizzes' && <QuizzesTab course={c} />}
         {tab === 'attendance' && <AttendanceTab course={c} />}
+        {tab === 'bank' && c.can.manage && <QuestionBankTab course={c} />}
         {tab === 'roster' && c.can.manage && <Roster course={c} />}
       </div>
       {c.can.update && <CourseFormDialog open={editing} onClose={() => setEditing(false)} course={c} />}

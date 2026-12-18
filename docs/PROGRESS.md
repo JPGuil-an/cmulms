@@ -96,5 +96,38 @@
 - The privacy notice that covers attendance photos is part of Phase 6 (`docs/PRIVACY.md`).
 - The production JS bundle is about 520 kB (Vite warns above 500 kB); route-level code splitting is planned for Phase 6.
 
-## Next: Phase 4 — Quiz engine
-Pools and questions with an Aiken parser and preview, quizzes with pool rules and settings, transactional start/resume with a randomized persisted layout, server timer with forced submit and a scheduler sweep, idempotent autosave, auto-grading, extra time and reopen (audited).
+## Phase 4 — Quiz engine: done (2026-12-18)
+
+**Backend**
+- Migration with question pools, questions (single answer, true/false; soft deletes), options, quizzes (window, time limit, attempts, scoring method, shuffling, review settings, integrity settings, disclosure version), pool rules, attempt grants, attempts, attempt questions (persisted option order and points), answers (`client_seq`, `change_count`) and events.
+- Question bank: `GET/POST /courses/{id}/pools`, `GET/PATCH/DELETE /pools/{id}`, `POST /pools/{id}/questions`, `PATCH/DELETE /questions/{id}`, `POST /questions/{id}/duplicate`. Used questions are frozen (DECISIONS #33).
+- Aiken: `AikenParser` with line-numbered errors (missing ANSWER, unknown letter, skipped option letter, too few or too many options, empty option, stray text, …), `POST /pools/{id}/import-aiken/preview` and `/confirm` (file upload or pasted text, all or nothing).
+- Quizzes: `GET/POST /courses/{id}/quizzes`, `GET/PATCH/DELETE /quizzes/{id}`, `PUT /quizzes/{id}/pool-rules`. Publishing checks every pool has enough questions, creates the `quiz` activity (dashboard, due at closing time) and notifies students once.
+- Attempts: `GET /quizzes/{id}/disclosure`, `POST /quizzes/{id}/attempts` (start or resume, DECISIONS #36–38), `GET /attempts/{id}`, `PUT /attempts/{id}/answers/{question}`, `POST /attempts/{id}/events`, `POST /attempts/{id}/submit`. Time-up submission via a delayed job, `lms:sweep-attempts` (every minute) and lazy finalisation (DECISIONS #39). Auto-grading by option ID; the activity progress becomes done.
+- Teacher: `GET /quizzes/{id}/attempts` (every active student, their attempts and kept score), `POST /attempts/{id}/extra-time`, `/reopen`, `/force-submit`, `POST /quizzes/{id}/extra-attempt`, all with a reason and audited.
+- `config/disclosure.php`: what is recorded and why, the camera statement (video stays on the device), the deterrent-only statement, "MAC addresses are not recorded", flags are not proof, who sees the records, retention, and the DPO contact placeholder.
+- Seeder: IT 221 has a "SQL basics" pool imported from `docs/samples/sql-basics-aiken.txt` (12 questions), a true/false pool (6), and an open quiz drawing 8 + 4 with a 20-minute limit and 3 attempts.
+
+**Frontend**
+- Course tabs **Quizzes** (everyone) and **Question bank** (staff).
+- Pool page: questions with the correct option marked and a "Used in attempts" badge; add, edit (unused only), duplicate, delete; Aiken import dialog (upload or paste → server check → line-numbered problems with the offending line → import).
+- Quiz editor: settings, window in Philippine time, pool rules with "questions in pool", review settings, integrity settings (saved now, enforced in Phase 5); save draft or publish.
+- Quiz page: students see the window, attempts used, kept score, Start / Resume and past attempts; teachers see the rules, publish controls and the attempts table (live countdowns, Extra time, Submit now, Reopen, Extra attempt dialogs that require a reason).
+- Disclosure page before every start, generated from the server's notice; start needs the checkbox.
+- Exam page: sticky header with a server-synced countdown (5 and 1 minute announcements for screen readers), question navigator, per-question "Saving… / Saved / retrying" status, a connection warning, debounced idempotent autosave with backoff retries, a leave-page warning while saves are pending, and a submit dialog that flushes pending saves and requires the honesty statement. At time-up it waits for the server's submission.
+- Result page shows only what the review settings allow; the teacher's attempt view shows answers, change counts, IP and browser at start and submit, the honesty time and any events.
+- Dashboard and Activities link `quiz` items to the quiz page.
+
+**Tests**
+- Pest: 137 tests / 814 assertions. New: 18 Aiken parser unit tests; question bank (permissions, validation, frozen questions and duplicate, AC 13 import errors then success, pool delete protection, quiz validation and publish checks, unpublished quizzes hidden); attempts (AC 5 disclosure, AC 6 different layouts per student and stable on refresh with no `is_correct` leaked, AC 7 resume with saved answers and reduced time, idempotent and out-of-order autosave, AC 8 delayed job and sweep grade exactly once with the browser closed, grace window then 409, capped at closing time, AC 9 fourth start refused and extra-attempt grant, window and enrollment checks, AC 12 honesty statement and grading by option ID, review settings, idempotent events with server time, audited teacher tools, kept score, rules locked after start).
+- Vitest: 33 tests. New: exam resume restores answers and autosaves with increasing sequence numbers (debounced), network failure retries with the same sequence and shows a warning, submit needs the honesty statement and shows only the allowed result, hidden answers stay hidden; Aiken preview shows line errors and offers no import until fixed.
+- Checked in the browser against MariaDB: student took the seeded quiz (dashboard → disclosure → exam with shuffled layout → answer saved → reload keeps layout, answer and timer → honesty submit → graded result); teacher saw the attempts table and reopened the attempt with a reason; Aiken preview showed line-numbered errors. Found and fixed: dialogs lost focus on every keystroke (DECISIONS #45).
+
+### Known gaps
+- Camera, focus, clipboard and full-screen guards, the offline queue, server-enforced violation policy, the integrity report and item analysis are Phase 5. The quiz editor already saves those settings.
+- Retention of quiz attempt records ("one academic year after the term ends" in the disclosure) needs a retention job; planned with the Phase 6 retention work.
+- Production JS bundle is now larger (Vite warns above 500 kB); route-level code splitting is planned for Phase 6.
+- Docker Compose still not run; Laravel 11 advisories (DECISIONS #14).
+
+## Next: Phase 5 — Exam integrity and exam frontend
+Disclosure-gated exam shell with system check, a local-only camera tile with face events, focus/clipboard/full-screen guards (deterrent only, said so in the UI), an offline answer queue, server-enforced violation policy, integrity report, item analysis, CSV export, and a test that forbids MediaRecorder and canvas uploads in the exam feature.

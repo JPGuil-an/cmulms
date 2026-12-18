@@ -7,11 +7,14 @@ use App\Models\ActivityProgress;
 use App\Models\AttendanceSession;
 use App\Models\Course;
 use App\Models\Post;
+use App\Models\Quiz;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
 use App\Services\AttendanceService;
 use App\Services\PostService;
+use App\Services\QuestionBank;
+use App\Services\QuizService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -63,6 +66,41 @@ class DatabaseSeeder extends Seeder
 
         $this->seedClassSpace($c1, $c2, $t1, $t2);
         $this->seedAttendance($c1, $c2, $t1, $t2);
+        $this->seedQuizzes($c1, $t1);
+    }
+
+    /** Two pools (one imported from the sample Aiken file) and one open quiz in IT 221. */
+    private function seedQuizzes(Course $c1, User $t1): void
+    {
+        if (Quiz::exists()) {
+            return;
+        }
+        $bank = app(QuestionBank::class);
+        $sql = $c1->pools()->create(['name' => 'SQL basics', 'description' => 'Imported from docs/samples/sql-basics-aiken.txt', 'created_by' => $t1->id]);
+        $bank->importAiken($sql, file_get_contents(base_path('../docs/samples/sql-basics-aiken.txt')));
+
+        $tf = $c1->pools()->create(['name' => 'Relational model (true/false)', 'created_by' => $t1->id]);
+        foreach ([
+            ['A relation is a table with rows and columns.', true],
+            ['A primary key may contain NULL values.', false],
+            ['Every table must have a foreign key.', false],
+            ['A row is also called a tuple.', true],
+            ['Column order matters in the relational model.', false],
+            ['A candidate key can uniquely identify a row.', true],
+        ] as [$body, $answer]) {
+            $bank->create($tf, ['type' => 'true_false', 'body' => $body, 'points' => 1, 'options' => [
+                ['body' => 'True', 'is_correct' => $answer], ['body' => 'False', 'is_correct' => ! $answer],
+            ]]);
+        }
+
+        app(QuizService::class)->create($c1, $t1, [
+            'title' => 'Quiz 1: SQL basics',
+            'instructions' => "Answer every question. Your answers save automatically.\nYou may take this quiz up to 3 times; your highest score counts.",
+            'opens_at' => now()->subHour(), 'closes_at' => now(config('lms.timezone'))->addDays(7)->setTime(23, 59),
+            'time_limit_minutes' => 20, 'max_attempts' => 3, 'scoring_method' => 'highest', 'is_published' => true,
+            'review_settings' => ['show_score' => 'immediately', 'show_answers' => 'immediately'],
+            'rules' => [['pool_id' => $sql->id, 'pick_count' => 8], ['pool_id' => $tf->id, 'pick_count' => 4]],
+        ]);
     }
 
     /**

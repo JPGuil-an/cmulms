@@ -1,0 +1,83 @@
+What does SQL stand for?
+A. Structured Query Language
+B. Simple Question Language
+C. Standard Query Logic
+D. Sequential Query Link
+ANSWER: A
+
+Which SQL statement retrieves data from a table?
+A. GET
+B. SELECT
+C. OPEN
+D. EXTRACT
+ANSWER: B
+
+Which clause filters rows before grouping?
+A. HAVING
+B. ORDER BY
+C. WHERE
+D. LIMIT
+ANSWER: C
+
+Which clause filters groups after GROUP BY?
+A. WHERE
+B. HAVING
+C. FILTER
+D. ON
+ANSWER: B
+
+Which key uniquely identifies each row in a table?
+A. Foreign key
+B. Candidate key that was not chosen
+C. Primary key
+D. Composite index
+ANSWER: C
+
+A foreign key references which of the following?
+A. A primary or unique key in another (or the same) table
+B. Any column with the same name
+C. Only numeric columns
+D. A view
+ANSWER: A
+
+Which statement removes all rows but keeps the table structure?
+A. DROP TABLE
+B. DELETE DATABASE
+C. TRUNCATE TABLE
+D. REMOVE TABLE
+ANSWER: C
+
+Which JOIN returns only rows with matching values in both tables?
+A. LEFT JOIN
+B. INNER JOIN
+C. FULL OUTER JOIN
+D. CROSS JOIN
+ANSWER: B
+
+Which aggregate function counts rows?
+A. SUM()
+B. COUNT()
+C. TOTAL()
+D. NUMBER()
+ANSWER: B
+
+Which normal form removes repeating groups?
+A. First normal form (1NF)
+B. Second normal form (2NF)
+C. Third normal form (3NF)
+D. Boyce-Codd normal form
+ANSWER: A
+
+Which keyword sorts the result set?
+A. SORT BY
+B. ORDER BY
+C. GROUP BY
+D. ARRANGE
+ANSWER: B
+
+Which statement adds new rows to a table?
+A. ADD ROW
+B. UPDATE
+C. INSERT INTO
+D. APPEND
+ANSWER: C

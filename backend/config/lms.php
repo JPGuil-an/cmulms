@@ -51,4 +51,12 @@ return [
         'photo_url_ttl_minutes' => 10,
         'verify_per_minute' => 10,
     ],
+
+    'exam' => [
+        // Answers arriving up to this many seconds after ends_at are still accepted (network latency).
+        'grace_seconds' => (int) env('LMS_EXAM_GRACE_SECONDS', 10),
+        'max_events_per_batch' => 100,
+        'aiken_max_kb' => 1024,
+        'aiken_max_questions' => 500,
+    ],
 ];

@@ -22,7 +22,7 @@ php artisan key:generate
 php artisan migrate --seed
 php artisan serve --port=8000          # terminal 1
 php artisan queue:work --tries=3       # terminal 2 (CSV imports, auto-submit jobs)
-php artisan schedule:work              # terminal 3 (scheduled posts, reminders, attendance absences, photo retention)
+php artisan schedule:work              # terminal 3 (scheduled posts, reminders, attendance absences, photo retention, quiz time-up sweep)
 
 # 3. Frontend
 cd ..\frontend
@@ -32,6 +32,7 @@ npm run dev                            # http://localhost:5173 (proxies /api to 
 
 Demo accounts (seeded, password `password123`): admin `ADMIN-001`, teachers `T-0001` and `T-0002`, students `2026-00001` … `2026-00060`.
 A sample import file is in [docs/samples/students-sample.csv](docs/samples/students-sample.csv).
+A sample Aiken question file is in [docs/samples/sql-basics-aiken.txt](docs/samples/sql-basics-aiken.txt); the seeder imports it into IT 221 and publishes "Quiz 1: SQL basics" (sign in as `2026-00001` to take it).
 
 ## Docker
 
