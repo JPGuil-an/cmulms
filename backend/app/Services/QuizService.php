@@ -17,7 +17,7 @@ class QuizService
 {
     public const FIELDS = ['title', 'instructions', 'opens_at', 'closes_at', 'time_limit_minutes', 'max_attempts',
         'scoring_method', 'shuffle_questions', 'shuffle_options', 'camera_required', 'fullscreen_required',
-        'desktop_only', 'violation_policy', 'violation_threshold', 'review_settings'];
+        'desktop_only', 'violation_policy', 'violation_threshold', 'review_settings', 'grade_category_id'];
 
     public function create(Course $course, User $teacher, array $data): Quiz
     {

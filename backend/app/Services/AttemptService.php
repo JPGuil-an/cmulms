@@ -9,6 +9,7 @@ use App\Models\AttemptAnswer;
 use App\Models\AttemptAnswerChange;
 use App\Models\AttemptEvent;
 use App\Models\AttemptQuestion;
+use App\Models\ConsentLog;
 use App\Models\Enrollment;
 use App\Models\Question;
 use App\Models\Quiz;
@@ -348,6 +349,8 @@ class AttemptService
             'start_user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
             'start_fingerprint' => $data['fingerprint'] ?? null,
         ]);
+        ConsentLog::create(['user_id' => $student->id, 'document_type' => 'exam_disclosure', 'version' => $quiz->disclosure_version,
+            'accepted_at' => $now, 'ip' => $request->ip()]);
 
         // Draw questions from each pool, then fix the question order and every option order for good.
         $drawn = collect();

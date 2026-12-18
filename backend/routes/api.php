@@ -3,8 +3,10 @@
 use App\Http\Controllers\Api\V1\ActivityController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\SectionController;
+use App\Http\Controllers\Api\V1\Admin\SystemController;
 use App\Http\Controllers\Api\V1\Admin\TermController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\AssignmentController;
 use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AttemptController;
 use App\Http\Controllers\Api\V1\AttendanceRecordController;
@@ -13,9 +15,11 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
+use App\Http\Controllers\Api\V1\GradebookController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PostController;
+use App\Http\Controllers\Api\V1\PrivacyController;
 use App\Http\Controllers\Api\V1\QuestionController;
 use App\Http\Controllers\Api\V1\QuestionPoolController;
 use App\Http\Controllers\Api\V1\QuizController;
@@ -34,19 +38,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         return response()->json(['status' => $db === 'ok' ? 'ok' : 'degraded', 'db' => $db, 'server_now' => now()->toIso8601String()],
             $db === 'ok' ? 200 : 503);
-    })->name('health');
+    })->middleware('throttle:60,1')->name('health');
+
+    Route::get('privacy', [PrivacyController::class, 'notice'])->middleware('throttle:60,1')->name('privacy.notice');
 
     // Login is throttled by LoginThrottle (3 per id_number|ip); this is a coarse per-IP flood guard.
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:30,1')->name('auth.login');
 
     // Exam autosave and event batches: a separate, higher rate limit (SPEC §7).
-    Route::middleware(['auth:sanctum', 'throttle:exam', 'password.changed'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:exam', 'password.changed', 'privacy.ack'])->group(function () {
         Route::put('attempts/{attempt}/answers/{question}', [AttemptController::class, 'answer'])->whereNumber('question')->name('attempts.answer');
         Route::post('attempts/{attempt}/events', [AttemptController::class, 'events'])->name('attempts.events');
     });
 
-    Route::middleware(['auth:sanctum', 'throttle:api', 'password.changed', 'track.activity'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:api', 'password.changed', 'privacy.ack', 'track.activity'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::post('privacy/acknowledge', [PrivacyController::class, 'acknowledge'])->name('privacy.acknowledge');
+        Route::get('me/consents', [PrivacyController::class, 'history'])->name('me.consents');
         Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('auth/change-password', [AuthController::class, 'changePassword'])->name('auth.change-password');
 
@@ -100,6 +108,24 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('pools/{pool}/import-aiken/confirm', [QuestionController::class, 'aikenConfirm'])->name('pools.aiken.confirm');
 
         // Quizzes
+        // Assignments
+        Route::get('courses/{course}/assignments', [AssignmentController::class, 'index'])->name('assignments.index');
+        Route::post('courses/{course}/assignments', [AssignmentController::class, 'store'])->name('assignments.store');
+        Route::get('assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
+        Route::patch('assignments/{assignment}', [AssignmentController::class, 'update'])->name('assignments.update');
+        Route::delete('assignments/{assignment}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');
+        Route::post('assignments/{assignment}/submission', [AssignmentController::class, 'submit'])->middleware('throttle:20,1')->name('assignments.submit');
+        Route::get('assignments/{assignment}/submissions', [AssignmentController::class, 'submissions'])->name('assignments.submissions');
+        Route::put('assignments/{assignment}/grades/{student}', [AssignmentController::class, 'grade'])->name('assignments.grade');
+        Route::get('submission-files/{file}/download', [AssignmentController::class, 'downloadFile'])->name('submission-files.download');
+
+        // Gradebook
+        Route::get('courses/{course}/grade-categories', [GradebookController::class, 'categories'])->name('grade-categories.index');
+        Route::put('courses/{course}/grade-categories', [GradebookController::class, 'saveCategories'])->name('grade-categories.save');
+        Route::get('courses/{course}/gradebook', [GradebookController::class, 'show'])->name('gradebook.show');
+        Route::get('courses/{course}/gradebook/export.csv', [GradebookController::class, 'export'])->name('gradebook.export');
+        Route::get('me/grades', [GradebookController::class, 'mine'])->name('me.grades');
+
         Route::get('courses/{course}/quizzes', [QuizController::class, 'index'])->name('quizzes.index');
         Route::post('courses/{course}/quizzes', [QuizController::class, 'store'])->name('quizzes.store');
         Route::get('quizzes/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
@@ -146,6 +172,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::apiResource('users', UserController::class)->except('destroy');
             Route::post('users/{user}/unlock', [UserController::class, 'unlock'])->name('users.unlock');
             Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+            Route::get('system', [SystemController::class, 'show'])->name('system');
             Route::apiResource('terms', TermController::class);
             Route::apiResource('sections', SectionController::class);
         });

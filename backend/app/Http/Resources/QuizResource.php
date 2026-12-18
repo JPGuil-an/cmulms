@@ -36,6 +36,7 @@ class QuizResource extends JsonResource
             'disclosure_version' => $this->disclosure_version,
             'is_published' => $this->is_published,
             'state' => $this->state(),
+            'grade_category_id' => $this->grade_category_id,
             'question_count' => (int) $this->rules->sum('pick_count'),
             'total_points' => $this->when($manage, fn () => $this->totalPoints()),
             'rules' => $this->when($manage, fn () => $this->rules->map(fn ($r) => [

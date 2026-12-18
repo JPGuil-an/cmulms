@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsurePrivacyAcknowledged;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackLastActivity;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Sanctum SPA cookie auth for requests from the frontend origin.
         $middleware->statefulApi();
+        $middleware->appendToGroup('api', SecurityHeaders::class);
 
         // Real client IP behind nginx / a load balancer (comma-separated list or "*").
         $proxies = env('TRUSTED_PROXIES');
@@ -31,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'password.changed' => EnsurePasswordChanged::class,
+            'privacy.ack' => EnsurePrivacyAcknowledged::class,
             'track.activity' => TrackLastActivity::class,
         ]);
     })

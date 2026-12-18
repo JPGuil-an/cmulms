@@ -66,6 +66,16 @@ class Course extends Model
         return $this->hasMany(Quiz::class);
     }
 
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(Assignment::class);
+    }
+
+    public function gradeCategories(): HasMany
+    {
+        return $this->hasMany(GradeCategory::class)->orderBy('position')->orderBy('id');
+    }
+
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class);

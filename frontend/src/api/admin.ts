@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { AuditLog, Paginated, Role, Section, Term, User } from './types';
+import type { AuditLog, Paginated, Role, Section, SystemInfo, Term, User } from './types';
 
 export interface UserInput {
   id_number: string;
@@ -31,4 +31,5 @@ export const adminApi = {
 
   auditLogs: (params: { action?: string; from?: string; to?: string; page?: number }) =>
     api.get<Paginated<AuditLog>>('/admin/audit-logs', { params }).then((r) => r.data),
+  system: () => api.get<SystemInfo>('/admin/system').then((r) => r.data),
 };

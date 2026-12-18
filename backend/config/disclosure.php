@@ -8,7 +8,7 @@
  * Review with the university Data Protection Officer before launch (RA 10173).
  */
 return [
-    'version' => env('LMS_DISCLOSURE_VERSION', '2026.1'),
+    'version' => env('LMS_DISCLOSURE_VERSION', '2026.2'),
 
     'title' => 'Before you start: what this exam records',
 
@@ -29,7 +29,8 @@ return [
         'Your MAC address is not recorded. Web browsers cannot read it.',
         'These records are flags for your teacher to review. They are not proof of cheating: notifications and system pop-ups can also cause a focus change.',
         'Who can see these records: your teacher(s) for this course and the system administrators.',
-        'Retention: exam records are kept for one academic year after the term ends, then deleted.',
+        'Retention: the integrity records above (events, answer-change log, IP address, device details) are deleted one year after the term ends. Your answers and score are kept as part of your academic record.',
+        'The full privacy notice, including your rights under the Data Privacy Act of 2012 (RA 10173), is on the Privacy page.',
     ],
 
     // Placeholder until the university confirms its DPO contact details.

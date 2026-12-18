@@ -5,14 +5,16 @@ import { ApiError } from '@/api/client';
 import { coursesApi } from '@/api/courses';
 import { Alert, Badge, Button, PageHeader, PageLoader, cx } from '@/components/ui';
 import { CourseActivities } from '@/features/activities/CourseActivities';
+import { AssignmentsTab } from '@/features/assignments/AssignmentsTab';
 import { AttendanceTab } from '@/features/attendance/AttendanceTab';
+import { GradebookTab } from '@/features/grades/GradebookTab';
 import { QuestionBankTab } from '@/features/questionBank/QuestionBankTab';
 import { QuizzesTab } from '@/features/quizzes/QuizzesTab';
 import { Stream } from '@/features/posts/Stream';
 import { CourseFormDialog } from './CourseFormDialog';
 import { Roster } from './Roster';
 
-type Tab = 'stream' | 'activities' | 'quizzes' | 'attendance' | 'bank' | 'roster';
+type Tab = 'stream' | 'activities' | 'assignments' | 'quizzes' | 'attendance' | 'grades' | 'bank' | 'roster';
 
 export default function CourseHomePage() {
   const id = Number(useParams().courseId);
@@ -31,8 +33,10 @@ export default function CourseHomePage() {
   const tabs: { k: Tab; label: string }[] = [
     { k: 'stream', label: 'Stream' },
     { k: 'activities', label: 'Activities' },
+    { k: 'assignments', label: 'Assignments' },
     { k: 'quizzes', label: 'Quizzes' },
     { k: 'attendance', label: 'Attendance' },
+    { k: 'grades', label: c.can.manage ? 'Gradebook' : 'Grades' },
     ...(c.can.manage ? [{ k: 'bank' as const, label: 'Question bank' }, { k: 'roster' as const, label: 'Roster' }] : []),
   ];
   const requested = params.get('tab') as Tab | null;
@@ -57,7 +61,9 @@ export default function CourseHomePage() {
       <div role="tabpanel" id="course-panel" aria-labelledby={`tab-${tab}`}>
         {tab === 'stream' && <Stream course={c} />}
         {tab === 'activities' && <CourseActivities course={c} />}
+        {tab === 'assignments' && <AssignmentsTab course={c} />}
         {tab === 'quizzes' && <QuizzesTab course={c} />}
+        {tab === 'grades' && <GradebookTab course={c} />}
         {tab === 'attendance' && <AttendanceTab course={c} />}
         {tab === 'bank' && c.can.manage && <QuestionBankTab course={c} />}
         {tab === 'roster' && c.can.manage && <Roster course={c} />}

@@ -52,6 +52,8 @@ class QuizRequest extends FormRequest
             'review_settings.show_score' => ['required_with:review_settings', $when],
             'review_settings.show_answers' => ['required_with:review_settings', $when],
             'is_published' => ['sometimes', 'boolean'],
+            'grade_category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('grade_categories', 'id')
+                ->where('course_id', $this->route('quiz')?->course_id ?? $this->route('course')?->id)],
             'rules' => ['sometimes', 'array', 'max:20'],
             'rules.*.pool_id' => ['required', 'integer'],
             'rules.*.pick_count' => ['required', 'integer', 'min:1', 'max:200'],

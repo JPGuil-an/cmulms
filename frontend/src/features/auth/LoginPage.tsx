@@ -64,6 +64,7 @@ export default function LoginPage() {
         <p className="mt-6 text-center text-xs text-slate-500">
           Forgot your password? Ask your teacher or the CISC administrator to reset it.
         </p>
+        <p className="mt-2 text-center text-xs"><a href="/privacy" className="text-brand-700 hover:underline">Privacy notice</a></p>
       </div>
     </div>
   );

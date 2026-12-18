@@ -33,6 +33,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'locked_until' => 'datetime',
+            'privacy_ack_at' => 'datetime',
         ];
     }
 

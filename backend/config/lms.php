@@ -31,6 +31,28 @@ return [
             'zip', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'mp3', 'sql', 'json'],
     ],
 
+    'assignments' => [
+        'disk' => env('LMS_PRIVATE_DISK', 'local'),
+        'max_kb' => (int) env('LMS_SUBMISSION_MAX_KB', 20480),
+        // Documents, archives, images and source code. No executables or HTML (served as downloads anyway).
+        'extensions' => ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'odp', 'ods', 'txt', 'md', 'csv', 'rtf',
+            'zip', 'rar', '7z', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'mp3', 'sql', 'json', 'xml',
+            'java', 'py', 'c', 'cpp', 'h', 'cs', 'js', 'ts', 'php', 'ipynb', 'drawio'],
+    ],
+
+    'grades' => [
+        // Attendance category: present and late count as attended; excused sessions are not counted.
+        'late_attendance_credit' => 1.0,
+    ],
+
+    'retention' => [
+        // Exam integrity data (events, answer-change log, IP, user agent, fingerprint) is deleted this many
+        // days after the course's term ends (or after the quiz closed, for courses without a term).
+        'exam_integrity_days' => (int) env('LMS_EXAM_INTEGRITY_RETENTION_DAYS', 365),
+        // Read notifications are deleted after this many days.
+        'notification_days' => (int) env('LMS_NOTIFICATION_RETENTION_DAYS', 180),
+    ],
+
     'dashboard' => [
         // Undone activities due within this many hours are "Due soon".
         'due_soon_hours' => (int) env('LMS_DUE_SOON_HOURS', 72),

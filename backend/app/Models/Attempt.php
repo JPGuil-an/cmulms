@@ -29,7 +29,7 @@ class Attempt extends Model
     protected function casts(): array
     {
         return [
-            'started_at' => 'datetime', 'ends_at' => 'datetime', 'submitted_at' => 'datetime',
+            'started_at' => 'datetime', 'ends_at' => 'datetime', 'submitted_at' => 'datetime', 'integrity_purged_at' => 'datetime',
             'disclosure_accepted_at' => 'datetime', 'honesty_accepted_at' => 'datetime', 'violations_since' => 'datetime',
             'violation_count' => 'integer',
             'score' => 'decimal:2', 'max_score' => 'decimal:2', 'attempt_no' => 'integer', 'extra_time_seconds' => 'integer',

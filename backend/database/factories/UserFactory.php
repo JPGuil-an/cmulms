@@ -28,6 +28,8 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password123'),
             'role' => Role::Student,
             'must_change_password' => false,
+            'privacy_ack_version' => config('privacy.version'),
+            'privacy_ack_at' => now(),
             'is_active' => true,
         ];
     }

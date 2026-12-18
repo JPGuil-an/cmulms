@@ -18,7 +18,7 @@ class Quiz extends Model
     protected $fillable = ['course_id', 'created_by', 'activity_id', 'title', 'instructions', 'opens_at', 'closes_at',
         'time_limit_minutes', 'max_attempts', 'scoring_method', 'shuffle_questions', 'shuffle_options',
         'camera_required', 'fullscreen_required', 'desktop_only', 'violation_policy', 'violation_threshold',
-        'review_settings', 'disclosure_version', 'is_published', 'published_at'];
+        'review_settings', 'disclosure_version', 'is_published', 'published_at', 'grade_category_id'];
 
     protected function casts(): array
     {
@@ -54,6 +54,14 @@ class Quiz extends Model
     public function review(): array
     {
         return [...self::REVIEW_DEFAULTS, ...($this->review_settings ?? [])];
+    }
+
+    /** Whether students may see their score now (review setting plus the close time). */
+    public function scoreReleased(): bool
+    {
+        $when = $this->review()['show_score'];
+
+        return $when === 'immediately' || ($when === 'after_close' && $this->state() === 'closed');
     }
 
     /** upcoming | open | closed, by the server clock. */

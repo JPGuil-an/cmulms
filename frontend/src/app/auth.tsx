@@ -52,6 +52,9 @@ export function useAuthEvents() {
         } else if (e.status === 403 && e.code === 'password_change_required') {
           const cur = qc.getQueryData<MeResponse | null>(ME_KEY);
           if (cur) qc.setQueryData(ME_KEY, { ...cur, user: { ...cur.user, must_change_password: true } });
+        } else if (e.status === 403 && e.code === 'privacy_ack_required') {
+          const cur = qc.getQueryData<MeResponse | null>(ME_KEY);
+          if (cur) qc.setQueryData(ME_KEY, { ...cur, user: { ...cur.user, privacy_ack_required: true } });
         }
       }),
     [qc],

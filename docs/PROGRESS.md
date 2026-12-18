@@ -159,3 +159,15 @@
 
 ## Next: Phase 6 — Gradebook, assignments, admin, hardening
 Assignments with file submission and late policy, grade categories and gradebook with CSV export, admin screens, security hardening, privacy notice and consent log, retention jobs (attendance photos are done; exam records next), backups and load-test docs, and an accessibility pass.
+
+## Phase 6 (in progress, committed as work in progress)
+
+Done:
+- Assignments: file submissions (private storage, type and size checks), server-stamped time, late policy (penalty per started day, hard close), resubmission, teacher grading with feedback and penalty override, audited grade changes, notifications.
+- Grade categories (weights must total 100, optional attendance category), weighted gradebook, CSV export, student "My grades" (unreleased quiz scores hidden and not counted).
+- Privacy notice page, server-enforced acknowledgement, consent log (privacy notice and each exam disclosure), retention jobs `lms:purge-exam-integrity` and `lms:purge-notifications`.
+- Hardening: security headers middleware, tightened CORS, every API route throttled and authenticated (tested), admin System page, audit log date filters.
+- Route-level code splitting (main bundle 607 kB to 446 kB), Playwright E2E suite (4 tests, local Edge).
+- Tests: Pest 182, Vitest 54, Playwright 4.
+
+Left: docs/PRIVACY.md (DPO checklist), backup and restore doc, k6 script and docs/LOAD_TEST.md, DECISIONS entries for Phase 6, PLAN ticks, README update.

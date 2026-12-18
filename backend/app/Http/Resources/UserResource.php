@@ -29,6 +29,8 @@ class UserResource extends JsonResource
                 'is_locked' => $this->isLocked(),
                 'last_login_at' => $this->last_login_at?->toIso8601String(),
                 'last_activity_at' => $this->last_activity_at?->toIso8601String(),
+                'privacy_ack_required' => $this->privacy_ack_version !== config('privacy.version'),
+                'privacy_ack_at' => $this->privacy_ack_at?->toIso8601String(),
             ]),
         ];
     }

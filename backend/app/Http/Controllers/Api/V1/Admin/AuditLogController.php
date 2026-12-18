@@ -22,7 +22,7 @@ class AuditLogController extends Controller
             ->when($request->filled('action'), fn ($q) => $q->where('action', 'like', $request->string('action').'%'))
             ->when($request->filled('user_id'), fn ($q) => $q->where('user_id', $request->integer('user_id')))
             ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', $request->date('from')))
-            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', $request->date('to')))
+            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<', $request->date('to')->addDay()))
             ->orderByDesc('id')
             ->paginate(min(200, $request->integer('per_page', 50))));
     }

@@ -9,8 +9,10 @@ use App\Models\Course;
 use App\Models\Post;
 use App\Models\Quiz;
 use App\Models\Section;
+use App\Models\Submission;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\AssignmentService;
 use App\Services\AttendanceService;
 use App\Services\PostService;
 use App\Services\QuestionBank;
@@ -67,6 +69,7 @@ class DatabaseSeeder extends Seeder
         $this->seedClassSpace($c1, $c2, $t1, $t2);
         $this->seedAttendance($c1, $c2, $t1, $t2);
         $this->seedQuizzes($c1, $t1);
+        $this->seedGrades($c1, $t1);
     }
 
     /** Two pools (one imported from the sample Aiken file) and one open quiz in IT 221. */
@@ -108,6 +111,43 @@ class DatabaseSeeder extends Seeder
      * One finished session (with self check-ins but no photos, absentees recorded), one open now
      * with an access code, and one tomorrow with a rotating code.
      */
+    /** Grade categories, a graded lab (some late, one missing) and an open assignment. */
+    private function seedGrades(Course $c1, User $t1): void
+    {
+        if ($c1->gradeCategories()->exists()) {
+            return;
+        }
+        $cats = collect([['Quizzes', 30, false], ['Laboratory', 50, false], ['Attendance', 20, true]])
+            ->mapWithKeys(fn ($c, $i) => [$c[0] => $c1->gradeCategories()->create(['name' => $c[0], 'weight' => $c[1], 'includes_attendance' => $c[2], 'position' => $i])]);
+        $c1->quizzes()->update(['grade_category_id' => $cats['Quizzes']->id]);
+
+        $svc = app(AssignmentService::class);
+        $tz = config('lms.timezone');
+        $lab1 = $svc->create($c1, $t1, ['title' => 'Lab 1: ER diagram', 'max_points' => 50, 'grade_category_id' => $cats['Laboratory']->id,
+            'instructions' => "Draw an ER diagram for a library system (books, members, loans).\nSubmit a PDF or image.",
+            'due_at' => now($tz)->subDays(3)->setTime(23, 59), 'late_policy' => ['accept_late' => true, 'penalty_per_day' => 10, 'max_late_days' => 3]]);
+        $svc->publish($lab1);
+        $svc->create($c1, $t1, ['title' => 'Lab 2: Normalization', 'max_points' => 50, 'grade_category_id' => $cats['Laboratory']->id,
+            'instructions' => 'Normalize the given table to 3NF and explain each step.', 'is_published' => true,
+            'due_at' => now($tz)->addDays(5)->setTime(23, 59), 'late_policy' => ['accept_late' => true, 'penalty_per_day' => 10, 'max_late_days' => 3]]);
+
+        // Lab 1 results for the first 20 students: on time, one day late, or missing (the demo student is graded on time).
+        foreach ($c1->activeStudents()->orderBy('id')->limit(20)->get() as $i => $u) {
+            if ($i % 7 === 6) {
+                continue; // missing: counts as 0 because the due date has passed
+            }
+            $late = $i % 5 === 4 ? 1 : 0;
+            $score = 30 + ($i * 7) % 21;
+            Submission::create(['assignment_id' => $lab1->id, 'user_id' => $u->id, 'text' => 'Diagram attached in class (seeded, no file).',
+                'submitted_at' => $lab1->due_at->copy()->addHours($late ? 20 : -5), 'is_late' => (bool) $late, 'late_days' => $late,
+                'penalty_percent' => $late * 10, 'version' => 1, 'score' => $score, 'final_score' => round($score * (1 - $late * 0.1), 2),
+                'feedback' => $score >= 45 ? 'Clear and complete.' : 'Check the cardinality of loans.', 'graded_at' => now(), 'graded_by' => $t1->id]);
+            $at = $lab1->due_at->copy()->addHours($late ? 20 : -5);
+            ActivityProgress::updateOrCreate(['activity_id' => $lab1->activity_id, 'user_id' => $u->id],
+                ['status' => $late ? 'late' : 'done', 'started_at' => $at, 'completed_at' => $at]);
+        }
+    }
+
     private function seedAttendance(Course $c1, Course $c2, User $t1, User $t2): void
     {
         if (AttendanceSession::exists()) {

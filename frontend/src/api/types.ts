@@ -14,6 +14,8 @@ export interface User {
   is_locked?: boolean;
   last_login_at?: string | null;
   last_activity_at?: string | null;
+  privacy_ack_required?: boolean;
+  privacy_ack_at?: string | null;
 }
 
 export interface MeResponse {
@@ -327,6 +329,7 @@ export interface Quiz {
   violation_policy: 'log_only' | 'warn' | 'auto_submit';
   violation_threshold: number | null;
   review_settings: { show_score: ReviewWhen; show_answers: ReviewWhen };
+  grade_category_id?: number | null;
   disclosure_version: string;
   is_published: boolean;
   state: 'upcoming' | 'open' | 'closed';
@@ -435,4 +438,135 @@ export interface ItemAnalysis {
     attempts: number; correct: number; difficulty: number | null; discrimination: number | null; unanswered: number;
     options: { id: number; body: string; is_correct: boolean; count: number }[];
   }[];
+}
+
+// ---- Phase 6: assignments, grades, privacy, system ----
+
+export interface LatePolicy {
+  accept_late: boolean;
+  penalty_per_day: number;
+  max_late_days: number | null;
+}
+
+export interface SubmissionFile {
+  id: number;
+  name: string;
+  size: number;
+  mime: string | null;
+  url: string;
+}
+
+export interface Submission {
+  id: number;
+  assignment_id: number;
+  user_id: number;
+  submitted_at: string | null;
+  is_late: boolean;
+  late_days: number;
+  penalty_percent: number;
+  text: string | null;
+  version: number;
+  score: number | null;
+  final_score: number | null;
+  feedback: string | null;
+  graded_at: string | null;
+  files?: SubmissionFile[];
+}
+
+export interface Assignment {
+  id: number;
+  course_id: number;
+  title: string;
+  instructions: string | null;
+  due_at: string | null;
+  closes_at: string | null;
+  late_policy: LatePolicy;
+  max_points: number;
+  allow_resubmit: boolean;
+  max_files: number;
+  grade_category_id: number | null;
+  is_published: boolean;
+  published_at: string | null;
+  is_open: boolean;
+  is_past_due: boolean;
+  accepted_extensions: string[];
+  max_file_mb: number;
+  submitted_count?: number;
+  graded_count?: number;
+  can: { manage: boolean; submit: boolean };
+  my_submission?: Submission | null;
+}
+
+export interface SubmissionRow {
+  student: { id: number; id_number: string; full_name: string };
+  submission: Submission | null;
+}
+
+export interface GradeCategory {
+  id: number;
+  name: string;
+  weight: number;
+  includes_attendance: boolean;
+}
+
+export type GradeCellStatus = 'graded' | 'missing' | 'submitted' | 'not_submitted' | 'hidden';
+
+export interface GradeCell {
+  score: number | null;
+  max: number;
+  status: GradeCellStatus;
+  counted: boolean;
+  is_late?: boolean;
+  submitted_at?: string | null;
+}
+
+export interface GradeItem {
+  key: string;
+  type: 'assignment' | 'quiz';
+  id: number;
+  title: string;
+  max_points: number;
+  category_id: number | null;
+  due_at: string | null;
+  past_due: boolean;
+}
+
+export interface GradeRow {
+  student: { id: number; id_number: string; full_name: string };
+  cells: Record<string, GradeCell>;
+  /** Percent per category id (an empty list when the course has no categories). */
+  categories: Record<number, number | null> | [];
+  percent: number | null;
+  earned?: number;
+  possible?: number;
+  attendance?: { attended: number; sessions: number } | null;
+}
+
+export interface Gradebook {
+  categories: GradeCategory[];
+  items: GradeItem[];
+  rows: GradeRow[];
+  server_now: string;
+}
+
+export interface PrivacyNotice {
+  version: string;
+  title: string;
+  controller: string;
+  sections: { heading: string; rows: { data: string; purpose: string; retention: string }[] }[];
+  statements: string[];
+  rights: string[];
+  dpo_contact: string;
+  exam_disclosure: { version: string; title: string; items: { data: string; purpose: string }[]; statements: string[] };
+}
+
+export interface SystemInfo {
+  app: { env: string; debug: boolean; timezone: string; queue: string; cache: string; session_secure_cookie: boolean };
+  versions: { privacy_notice: string; exam_disclosure: string; laravel: string; php: string };
+  security: { login_max_attempts: number; lockout_minutes: number; api_rate_per_minute: number };
+  retention: { attendance_photo_days: number; exam_integrity_days: number; notification_days: number; last_exam_integrity_purge: string | null };
+  uploads: { attachment_max_mb: number; submission_max_mb: number };
+  dpo_contact: string;
+  counts: { users: Record<string, number>; courses: number; attempts_in_progress: number; failed_jobs: number };
+  server_now: string;
 }

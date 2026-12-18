@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
+import { gradesApi } from '@/api/assignments';
 import { bankApi, quizApi, type QuizInput } from '@/api/quizzes';
 import type { Quiz, ReviewWhen } from '@/api/types';
 import { toast } from '@/components/toast';
@@ -14,13 +15,13 @@ type Form = {
   scoring_method: Quiz['scoring_method']; shuffle_questions: boolean; shuffle_options: boolean;
   camera_required: boolean; fullscreen_required: boolean; desktop_only: boolean;
   violation_policy: Quiz['violation_policy']; violation_threshold: string;
-  show_score: ReviewWhen; show_answers: ReviewWhen; rules: Rule[];
+  show_score: ReviewWhen; show_answers: ReviewWhen; rules: Rule[]; grade_category_id: string;
 };
 
 const empty: Form = {
   title: '', instructions: '', opens_at: '', closes_at: '', time_limit_minutes: '30', max_attempts: '1', scoring_method: 'highest',
   shuffle_questions: true, shuffle_options: true, camera_required: false, fullscreen_required: false, desktop_only: false,
-  violation_policy: 'log_only', violation_threshold: '', show_score: 'immediately', show_answers: 'after_close', rules: [],
+  violation_policy: 'log_only', violation_threshold: '', show_score: 'immediately', show_answers: 'after_close', rules: [], grade_category_id: '',
 };
 
 function fromQuiz(q: Quiz): Form {
@@ -31,6 +32,7 @@ function fromQuiz(q: Quiz): Form {
     camera_required: q.camera_required, fullscreen_required: q.fullscreen_required, desktop_only: q.desktop_only,
     violation_policy: q.violation_policy, violation_threshold: q.violation_threshold ? String(q.violation_threshold) : '',
     show_score: q.review_settings.show_score, show_answers: q.review_settings.show_answers,
+    grade_category_id: q.grade_category_id ? String(q.grade_category_id) : '',
     rules: (q.rules ?? []).map((r) => ({ pool_id: r.pool_id, pick_count: r.pick_count, points_override: r.points_override ?? '' })),
   };
 }
@@ -43,6 +45,7 @@ export default function QuizEditorPage() {
   const qc = useQueryClient();
   const quizQ = useQuery({ queryKey: ['quiz', quizId], queryFn: () => quizApi.get(quizId!), enabled: !!quizId });
   const poolsQ = useQuery({ queryKey: ['pools', courseId], queryFn: () => bankApi.pools(courseId) });
+  const catsQ = useQuery({ queryKey: ['grade-categories', courseId], queryFn: () => gradesApi.categories(courseId) });
   const [f, setF] = useState<Form>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (p: Partial<Form>) => setF((o) => ({ ...o, ...p }));
@@ -62,6 +65,7 @@ export default function QuizEditorPage() {
         camera_required: f.camera_required, fullscreen_required: f.fullscreen_required, desktop_only: f.desktop_only,
         violation_policy: f.violation_policy, violation_threshold: f.violation_policy === 'auto_submit' ? Number(f.violation_threshold) || null : null,
         review_settings: { show_score: f.show_score, show_answers: f.show_answers },
+        grade_category_id: f.grade_category_id ? Number(f.grade_category_id) : null,
         ...(locked ? {} : { rules: f.rules.map((r) => ({ pool_id: r.pool_id, pick_count: r.pick_count, points_override: r.points_override === '' ? null : r.points_override })) }),
         ...(publish === undefined ? {} : { is_published: publish }),
       };
@@ -118,6 +122,12 @@ export default function QuizEditorPage() {
             <Field label="Score kept when there are several attempts">{(id) => (
               <Select id={id} value={f.scoring_method} onChange={(e) => set({ scoring_method: e.target.value as Form['scoring_method'] })}>
                 <option value="highest">Highest</option><option value="last">Last</option><option value="average">Average</option>
+              </Select>
+            )}</Field>
+            <Field label="Grade category" hint="Where this quiz counts in the gradebook.">{(id, d) => (
+              <Select id={id} aria-describedby={d} value={f.grade_category_id} onChange={(e) => set({ grade_category_id: e.target.value })}>
+                <option value="">None</option>
+                {catsQ.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.weight}%)</option>)}
               </Select>
             )}</Field>
           </div>
