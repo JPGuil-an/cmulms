@@ -28,7 +28,6 @@ php artisan schedule:work              # terminal 3 (scheduled posts, reminders,
 cd ..\frontend
 npm install
 npm run dev                            # http://localhost:5173 (proxies /api to :8000)
-npm run fetch-face-model               # once: the exam camera's face model (about 230 kB, from Google's MediaPipe storage)
 ```
 
 Demo accounts (seeded, password `password123`): admin `ADMIN-001`, teachers `T-0001` and `T-0002`, students `2026-00001` … `2026-00060`.

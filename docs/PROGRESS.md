@@ -152,7 +152,7 @@
 - Checked in the browser against MariaDB: system check, exam start, a simulated window leave → server warning; copy blocked; the events request carries only event data; teacher integrity report (1 counted leave, 3 s away, 1 copy attempt), item analysis, CSV export. Found and fixed: time-outs finalized late showed the wrong submission time (#59).
 
 ### Known gaps
-- The camera tile, face detection and full screen could not be tried with a real camera here (the preview browser blocks camera access); they are covered by component tests with a mocked camera and detector. The face model file must be fetched once (`npm run fetch-face-model`).
+- The camera tile, face detection and full screen could not be tried with a real camera here (the preview browser blocks camera access); they are covered by component tests with a mocked camera and detector. The face model is in the repo; MediaPipe was confirmed to load it with the self-hosted wasm in the browser (about 1 s).
 - Retention of exam records is still Phase 6. Safe Exam Browser support is a future integration.
 - Production JS bundle about 610 kB before gzip (MediaPipe is a separate lazy chunk); route-level code splitting is planned for Phase 6.
 - Docker Compose still not run; Laravel 11 advisories (DECISIONS #14).
