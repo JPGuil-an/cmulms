@@ -1,0 +1,67 @@
+# Production-like stack: nginx (SPA + API proxy), php-fpm, queue worker, scheduler, MySQL 8, Redis.
+# Usage: cp backend/.env.example backend/.env (set APP_KEY, DB_PASSWORD), then `docker compose up -d --build`
+#        docker compose exec php php artisan migrate --seed
+x-php: &php
+  build: { context: ., dockerfile: docker/php/Dockerfile }
+  env_file: backend/.env
+  environment:
+    DB_HOST: mysql
+    DB_COLLATION: utf8mb4_0900_ai_ci
+    REDIS_HOST: redis
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    FRONTEND_URL: ${APP_ORIGIN:-http://localhost:8080}
+    APP_URL: ${APP_ORIGIN:-http://localhost:8080}
+    SANCTUM_STATEFUL_DOMAINS: ${STATEFUL_DOMAINS:-localhost:8080}
+    TRUSTED_PROXIES: "*"
+  volumes:
+    - storage:/var/www/backend/storage/app
+  depends_on:
+    mysql: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
+
+services:
+  nginx:
+    build: { context: ., dockerfile: docker/nginx/Dockerfile }
+    ports: ["${HTTP_PORT:-8080}:80"]
+    volumes:
+      - ./backend/public:/var/www/backend/public:ro
+    depends_on: [php]
+    restart: unless-stopped
+
+  php:
+    <<: *php
+
+  queue:
+    <<: *php
+    command: php artisan queue:work redis --tries=3 --backoff=10 --max-time=3600
+
+  scheduler:
+    <<: *php
+    command: php artisan schedule:work
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-cmu_lms}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change-me}
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD:-change-me}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes: [redis:/data]
+    restart: unless-stopped
+
+volumes:
+  mysql:
+  redis:
+  storage:
