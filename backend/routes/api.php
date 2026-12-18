@@ -43,7 +43,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('privacy', [PrivacyController::class, 'notice'])->middleware('throttle:60,1')->name('privacy.notice');
 
     // Login is throttled by LoginThrottle (3 per id_number|ip); this is a coarse per-IP flood guard.
-    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:30,1')->name('auth.login');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login-ip')->name('auth.login');
 
     // Exam autosave and event batches: a separate, higher rate limit (SPEC §7).
     Route::middleware(['auth:sanctum', 'throttle:exam', 'password.changed', 'privacy.ack'])->group(function () {

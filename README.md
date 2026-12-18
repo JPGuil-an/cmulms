@@ -48,12 +48,23 @@ App: http://localhost:8080. Services: nginx (SPA + API proxy, security headers),
 ```powershell
 cd backend;  vendor\bin\pest;  vendor\bin\pint --test
 cd frontend; npm test; npm run lint; npm run typecheck
+cd frontend; npm run e2e    # Playwright against the running dev servers and seeded DB; uses installed Edge
 ```
+
+Load test (staging only): see docs/LOAD_TEST.md (`php artisan lms:loadtest-seed`, `loadtest/exam.js`).
+
+## Operations
+- Scheduler (`php artisan schedule:work`, the `scheduler` service) runs time-up submission, reminders, attendance finalisation and the retention jobs.
+- Backups and restore: docs/BACKUPS.md (`scripts/backup.sh`, `scripts/restore.sh`).
+- Privacy: docs/PRIVACY.md, including the checklist for the Data Protection Officer. The privacy notice and exam disclosure texts are drafts until the DPO approves them.
+- Production: `APP_ENV=production`, `APP_DEBUG=false`, HTTPS with `SESSION_SECURE_COOKIE=true`; the admin **System** page shows the effective settings.
 
 ## Security notes
 - All authorization is enforced server-side by policies; hiding menus in the UI is not a security boundary.
 - Login: 3 consecutive failures per ID number + IP lock the account for 15 minutes; admins can unlock.
 - Imported and admin-created accounts must change their default password on first login.
+- Every API route is rate-limited and every non-public route requires sign-in (both checked by tests). API responses carry security headers; CORS allows only the frontend origin.
+- Users must acknowledge the privacy notice before using the system; the server enforces it.
 - See docs/DECISIONS.md #14 about the Laravel 11 end-of-life advisories.
 
 ## Exam integrity: what it does and does not do

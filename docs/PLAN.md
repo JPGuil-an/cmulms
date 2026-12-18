@@ -42,8 +42,8 @@ Source of truth: [SPEC.md](../SPEC.md). Progress is tracked in [PROGRESS.md](PRO
 - [x] Guard test: no MediaRecorder / canvas upload in the exam feature
 
 ## Phase 6 — Gradebook, assignments, admin, hardening
-- [ ] Assignments, submissions, late policy, grading
-- [ ] Grade categories, gradebook, student grades, CSV export
-- [ ] Admin screens: users, terms, sections, audit logs
-- [ ] Security hardening, privacy notice, consent log, retention jobs, docs/PRIVACY.md
-- [ ] Backups doc, k6 script + docs/LOAD_TEST.md, accessibility pass
+- [x] Assignments, submissions, late policy, grading
+- [x] Grade categories, gradebook, student grades, CSV export
+- [x] Admin screens: users, terms, sections, audit logs
+- [x] Security hardening, privacy notice, consent log, retention jobs, docs/PRIVACY.md
+- [x] Backups doc, k6 script + docs/LOAD_TEST.md, accessibility pass

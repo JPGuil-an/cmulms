@@ -7,6 +7,7 @@ return [
     'login' => [
         'max_attempts' => (int) env('LMS_LOGIN_MAX_ATTEMPTS', 3),
         'lockout_minutes' => (int) env('LMS_LOGIN_LOCKOUT_MINUTES', 15),
+        'ip_per_minute' => (int) env('LMS_LOGIN_IP_PER_MINUTE', 120),
     ],
 
     'password_min_length' => 8,

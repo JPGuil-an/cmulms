@@ -157,17 +157,41 @@
 - Production JS bundle about 610 kB before gzip (MediaPipe is a separate lazy chunk); route-level code splitting is planned for Phase 6.
 - Docker Compose still not run; Laravel 11 advisories (DECISIONS #14).
 
-## Next: Phase 6 — Gradebook, assignments, admin, hardening
-Assignments with file submission and late policy, grade categories and gradebook with CSV export, admin screens, security hardening, privacy notice and consent log, retention jobs (attendance photos are done; exam records next), backups and load-test docs, and an accessibility pass.
+## Phase 6 — Gradebook, assignments, admin, hardening: done (2026-12-18)
 
-## Phase 6 (in progress, committed as work in progress)
+**Backend**
+- Migration: `grade_categories`, `assignments`, `submissions`, `submission_files`; `quizzes.grade_category_id`; `users.privacy_ack_version/at`; `attempts.integrity_purged_at`.
+- Assignments: `GET/POST /courses/{id}/assignments`, `GET/PATCH/DELETE /assignments/{id}`, `POST /assignments/{id}/submission` (multipart, own rate limit), `GET /assignments/{id}/submissions` (every active student), `PUT /assignments/{id}/grades/{student}`, `GET /submission-files/{id}/download` (DECISIONS #60–62). Publishing creates the dashboard activity and notifies; grading notifies the student and is audited (`grade.changed` with before/after).
+- Gradebook: `GET/PUT /courses/{id}/grade-categories`, `GET /courses/{id}/gradebook`, `GET /courses/{id}/gradebook/export.csv` (audited, formula-safe), `GET /me/grades` (DECISIONS #63–64).
+- Privacy: `GET /privacy` (public), `POST /privacy/acknowledge`, `GET /me/consents`, `privacy.ack` middleware, exam disclosure acceptances logged (DECISIONS #65). Retention commands `lms:purge-exam-integrity`, `lms:purge-notifications` (DECISIONS #66).
+- Hardening (DECISIONS #67): security headers, tighter CORS, configurable login IP limit, health route throttled, audit log date filter inclusive of the end day, `GET /admin/system`.
+- `lms:loadtest-seed` for the k6 test (DECISIONS #71). Seeder: IT 221 has categories Quizzes 30 / Laboratory 50 / Attendance 20, a graded Lab 1 (some late, some missing) and an open Lab 2.
 
-Done:
-- Assignments: file submissions (private storage, type and size checks), server-stamped time, late policy (penalty per started day, hard close), resubmission, teacher grading with feedback and penalty override, audited grade changes, notifications.
-- Grade categories (weights must total 100, optional attendance category), weighted gradebook, CSV export, student "My grades" (unreleased quiz scores hidden and not counted).
-- Privacy notice page, server-enforced acknowledgement, consent log (privacy notice and each exam disclosure), retention jobs `lms:purge-exam-integrity` and `lms:purge-notifications`.
-- Hardening: security headers middleware, tightened CORS, every API route throttled and authenticated (tested), admin System page, audit log date filters.
-- Route-level code splitting (main bundle 607 kB to 446 kB), Playwright E2E suite (4 tests, local Edge).
-- Tests: Pest 171, Vitest 54, Playwright 4.
+**Frontend**
+- Course tabs **Assignments** and **Gradebook** (teachers) / **Grades** (students). Assignment page: students see instructions, late policy, a submit/resubmit form (type and size checked before upload, upload progress, late warning), their submission, score and feedback; teachers get the submission list for every student and a grading dialog (score, feedback, penalty override, final score preview).
+- Gradebook: category editor (weights must total 100, one attendance category), the grid (missing in red, "To grade", late marks, per-category and course %), uncategorized warning, CSV export. Student **My grades** page across courses.
+- Quiz editor: grade category.
+- `/privacy` page (public; acknowledgement screen after first sign-in; consent history), linked from the login page and the menu. Admin **System** page; audit log date range and expandable details.
+- Route-level code splitting with a page-loading bar (DECISIONS #69).
 
-Left: docs/PRIVACY.md (DPO checklist), backup and restore doc, k6 script and docs/LOAD_TEST.md, DECISIONS entries for Phase 6, PLAN ticks, README update.
+**Docs and tooling**
+- `docs/PRIVACY.md` (data, purposes, access, retention, what is not collected, DPO sign-off checklist), `docs/BACKUPS.md` with `scripts/backup.sh` / `scripts/restore.sh`, `docs/LOAD_TEST.md` with `loadtest/exam.js`.
+- Playwright: `playwright.config.ts` and `e2e/app.spec.ts` (DECISIONS #70).
+
+**Tests**
+- Pest: 173 tests / 1164 assertions. New: assignments (server time, private files and download permissions, file types, resubmit, late policy and hard close, grading with penalty and audit, grading list, delete/unpublish protection), gradebook (weights validation, weighted grades with missing work, total-points mode, attendance category, student view hides unreleased scores, CSV export), privacy (public notice, server-enforced acknowledgement, consent log, exam disclosure log, integrity purge keeps scores, notification purge), hardening (headers, CORS, every route throttled, every non-public route authenticated, system page, audit date filter), load-test seeding.
+- Vitest: 54 tests. New: file checks before upload, late warning and submit, graded view, category weights.
+- Playwright: 4 tests passing in Edge against the dev stack (repeatable).
+- Checked in the browser: privacy notice on first sign-in, student "My grades" (52.50% matches a hand calculation), Lab 2 submission with server time, teacher grading and gradebook.
+
+### Acceptance criteria (SPEC section 10) and where they are tested
+1. Lockout and admin unlock: `AuthTest`, Playwright. 2. Course access by API: `CourseAccessTest` plus the permission checks in each feature test. 3. CSV import of 500 rows with 10 bad: `StudentImportTest`. 4. Code-gated attendance with server time: `AttendanceTest`. 5, 6, 7, 8, 9, 12: `AttemptTest`. 10: `IntegrityTest`. 11: `noRecording.test.ts` + ESLint rule (camera tile component tests). 13: `AikenParserTest`, `QuestionBankTest`, `AikenImport.test.tsx`.
+
+### Known gaps
+- The k6 load test and the backup/restore scripts have **not been run**; both need a staging deployment (docs/LOAD_TEST.md, docs/BACKUPS.md).
+- Docker Compose has still not been run on this machine.
+- Real camera, face detection and full screen are only covered by mocked tests (the preview browser blocks the camera); try them on a laptop.
+- The privacy notice and exam disclosure are drafts until the DPO signs off; the DPO contact is a placeholder.
+- Accessibility pass was by inspection (labels, captions and `scope` on grade tables, focus styles, `aria-live` timer and weight total, progress bars); no automated axe audit or screen-reader session yet. WCAG AA contrast of the brand colours is not measured.
+- Search fields treat `%` and `_` as wildcards (harmless; results are only broader).
+- Laravel 11 advisories (DECISIONS #14).
