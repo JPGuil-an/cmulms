@@ -7,6 +7,18 @@ export const api = axios.create({
   headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
 });
 
+/** While an exam is open, every request carries the device fingerprint (for device-change flags). */
+export function setDeviceFingerprint(fp: string | null) {
+  if (fp) api.defaults.headers.common['X-Device-Fingerprint'] = fp;
+  else delete api.defaults.headers.common['X-Device-Fingerprint'];
+}
+
+/** The XSRF token Sanctum keeps in a cookie, for requests made without axios. */
+export function xsrfToken(): string | null {
+  const m = /(?:^|;\s*)XSRF-TOKEN=([^;]+)/.exec(document.cookie);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 let csrfReady: Promise<unknown> | null = null;
 
 /** Sanctum SPA auth: fetch the CSRF cookie once before the first state-changing request. */

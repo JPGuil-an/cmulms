@@ -7,8 +7,9 @@ import type { AttemptView } from '@/api/types';
 import { useServerClockStore } from '@/lib/serverClock';
 import AttemptPage from './AttemptPage';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), saveAnswer: vi.fn(), submit: vi.fn() }));
-vi.mock('@/api/quizzes', () => ({ attemptApi: api, quizApi: {}, bankApi: {} }));
+const api = vi.hoisted(() => ({ get: vi.fn(), saveAnswer: vi.fn(), submit: vi.fn(), events: vi.fn() }));
+vi.mock('@/api/quizzes', () => ({ attemptApi: api, quizApi: {}, bankApi: {}, flushEventsOnExit: vi.fn() }));
+vi.mock('@/lib/fingerprint', () => ({ deviceFingerprint: () => Promise.resolve('fp-test'), isMobileDevice: () => false }));
 
 const NOW = Date.now();
 const q = (id: number, answer: number | null = null) => ({
@@ -20,7 +21,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   id: 9, quiz: { id: 4, course_id: 7, title: 'Quiz 1', instructions: null, time_limit_minutes: 30, camera_required: false,
     fullscreen_required: false, violation_policy: 'log_only', violation_threshold: null },
   attempt_no: 1, status: 'in_progress', started_at: new Date(NOW - 60_000).toISOString(), ends_at: new Date(NOW + 20 * 60_000).toISOString(),
-  submitted_at: null, submit_type: null, max_score: '2.00', extra_time_seconds: 0, remaining_seconds: 1200,
+  submitted_at: null, submit_type: null, max_score: '2.00', extra_time_seconds: 0, violation_count: 0, remaining_seconds: 1200,
   server_now: new Date(NOW).toISOString(), score: null, questions: [q(1, 12), q(2)],
   review: { score_visible: false, answers_visible: false, show_score: 'immediately', show_answers: 'after_close' }, ...over,
 });
@@ -42,6 +43,7 @@ describe('exam page', () => {
   beforeEach(() => {
     useServerClockStore.setState({ offsetMs: 0 });
     Object.values(api).forEach((f) => f.mockReset());
+    localStorage.clear();
   });
 
   it('restores saved answers on resume and autosaves with increasing sequence numbers', async () => {
@@ -98,7 +100,7 @@ describe('exam page', () => {
     expect(await screen.findByText('1')).toBeInTheDocument();
     expect(screen.getByText(/2 points/)).toBeInTheDocument();
     expect(screen.getByText('The correct answers are shown after the quiz closes.')).toBeInTheDocument();
-    expect(api.submit).toHaveBeenCalledWith(9);
+    expect(api.submit).toHaveBeenCalledWith(9, 'fp-test');
   });
 
   it('never shows correct answers the server did not send', async () => {
@@ -109,5 +111,23 @@ describe('exam page', () => {
     expect(screen.getByText('The correct answers are not shown for this quiz.')).toBeInTheDocument();
     expect(screen.getByText(/Time ran out/)).toBeInTheDocument();
     expect(screen.queryByText(/\(correct\)/)).not.toBeInTheDocument();
+  });
+
+  it('keeps an unsent answer on this device and sends it after a reload', async () => {
+    api.get.mockResolvedValue(attempt());
+    api.saveAnswer.mockRejectedValue(new ApiError(0, 'Network error', {}));
+    const user = userEvent.setup();
+    const first = renderPage();
+    await user.click(await screen.findByLabelText(/Opt 2b/));
+    await waitFor(() => expect(api.saveAnswer).toHaveBeenCalled());
+    expect(JSON.parse(localStorage.getItem('lms.exam.9')!).answers['2']).toEqual({ option_id: 22, seq: 1 });
+    first.unmount();
+
+    // Page reloaded (connection back): the server has nothing for question 2, the device does.
+    api.saveAnswer.mockReset().mockImplementation((_a, qid, _o, seq) => Promise.resolve(saved(qid, seq)));
+    renderPage();
+    expect(await screen.findByLabelText(/Opt 2b/)).toBeChecked();
+    await waitFor(() => expect(api.saveAnswer).toHaveBeenCalledWith(9, 2, 22, 1));
+    await waitFor(() => expect(localStorage.getItem('lms.exam.9')).toBeNull());
   });
 });

@@ -110,6 +110,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('quizzes/{quiz}/attempts', [QuizController::class, 'start'])->middleware('throttle:20,1')->name('quizzes.start');
         Route::get('quizzes/{quiz}/attempts', [QuizController::class, 'attempts'])->name('quizzes.attempts');
         Route::post('quizzes/{quiz}/extra-attempt', [QuizController::class, 'extraAttempt'])->name('quizzes.extra-attempt');
+        Route::get('quizzes/{quiz}/item-analysis', [QuizController::class, 'itemAnalysis'])->name('quizzes.item-analysis');
+        Route::get('quizzes/{quiz}/export.csv', [QuizController::class, 'export'])->name('quizzes.export');
+        Route::get('attempts/{attempt}/report', [AttemptController::class, 'report'])->name('attempts.report');
         Route::get('attempts/{attempt}', [AttemptController::class, 'show'])->name('attempts.show');
         Route::post('attempts/{attempt}/submit', [AttemptController::class, 'submit'])->name('attempts.submit');
         Route::post('attempts/{attempt}/extra-time', [AttemptController::class, 'extraTime'])->name('attempts.extra-time');

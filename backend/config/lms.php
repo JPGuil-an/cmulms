@@ -58,5 +58,7 @@ return [
         'max_events_per_batch' => 100,
         'aiken_max_kb' => 1024,
         'aiken_max_questions' => 500,
+        // Leave events (tab hidden, blur, full-screen exit) this close together are one episode.
+        'violation_merge_seconds' => 3,
     ],
 ];

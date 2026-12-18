@@ -98,6 +98,7 @@ class DatabaseSeeder extends Seeder
             'instructions' => "Answer every question. Your answers save automatically.\nYou may take this quiz up to 3 times; your highest score counts.",
             'opens_at' => now()->subHour(), 'closes_at' => now(config('lms.timezone'))->addDays(7)->setTime(23, 59),
             'time_limit_minutes' => 20, 'max_attempts' => 3, 'scoring_method' => 'highest', 'is_published' => true,
+            'violation_policy' => 'warn',
             'review_settings' => ['show_score' => 'immediately', 'show_answers' => 'immediately'],
             'rules' => [['pool_id' => $sql->id, 'pick_count' => 8], ['pool_id' => $tf->id, 'pick_count' => 4]],
         ]);

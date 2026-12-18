@@ -139,7 +139,8 @@ it('auto-submits and grades when time runs out with the browser closed', functio
     $attempt = Attempt::find($a['id']);
     expect($attempt->status)->toBe('graded')->and($attempt->submit_type)->toBe('auto_timeout')
         ->and((float) $attempt->score)->toBe((float) AttemptQuestion::where('attempt_id', $a['id'])->where('question_id', $q['id'])->value('points'))
-        ->and($attempt->submitted_at->equalTo(now()))->toBeTrue();
+        // Stamped at the deadline, not when the job happened to run.
+        ->and($attempt->submitted_at->equalTo($attempt->ends_at))->toBeTrue();
     expect(ActivityProgress::where('user_id', $this->student->id)->value('status'))->toBe('done');
 });
 

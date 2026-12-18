@@ -6,12 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AttemptPresenter;
 use App\Models\Attempt;
 use App\Services\AttemptService;
+use App\Services\IntegrityReport;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class AttemptController extends Controller
 {
     public function __construct(private AttemptService $attempts) {}
+
+    /** Teacher: integrity flags for review, with the event timeline and answer changes. */
+    public function report(Attempt $attempt)
+    {
+        $this->authorize('manage', $attempt);
+
+        return response()->json(IntegrityReport::build($attempt));
+    }
 
     /** State, questions in the persisted order, saved answers, ends_at and server_now. */
     public function show(Request $request, Attempt $attempt)
@@ -33,6 +42,9 @@ class AttemptController extends Controller
             'option_id' => ['present', 'nullable', 'integer'],
             'client_seq' => ['required', 'integer', 'min:1', 'max:4294967295'],
         ]);
+        if ($attempt->isInProgress()) {
+            IntegrityReport::trackDevice($attempt, $request);
+        }
         $result = $this->attempts->saveAnswer($attempt, $question, $data['option_id'], (int) $data['client_seq']);
 
         return response()->json([
@@ -49,16 +61,15 @@ class AttemptController extends Controller
         $data = $request->validate([
             'events' => ['required', 'array', 'min:1', 'max:'.config('lms.exam.max_events_per_batch')],
             'events.*.id' => ['required', 'string', 'max:64'],
-            'events.*.type' => ['required', Rule::in(Attempt::EVENT_TYPES)],
+            'events.*.type' => ['required', Rule::in(array_diff(Attempt::EVENT_TYPES, Attempt::SERVER_EVENT_TYPES))],
             'events.*.client_at' => ['nullable', 'date'],
             'events.*.duration_ms' => ['nullable', 'integer', 'min:0', 'max:86400000'],
             'events.*.meta' => ['nullable', 'array', 'max:10'],
         ]);
 
-        return response()->json([
-            'stored' => $this->attempts->recordEvents($attempt, $data['events']),
-            'server_now' => now()->toIso8601String(),
-        ]);
+        IntegrityReport::trackDevice($attempt, $request);
+
+        return response()->json([...$this->attempts->recordEvents($attempt->load('quiz'), $data['events']), 'server_now' => now()->toIso8601String()]);
     }
 
     public function submit(Request $request, Attempt $attempt)

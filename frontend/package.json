@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "fetch-face-model": "node scripts/fetch-face-model.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",

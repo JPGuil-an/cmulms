@@ -28,6 +28,7 @@ php artisan schedule:work              # terminal 3 (scheduled posts, reminders,
 cd ..\frontend
 npm install
 npm run dev                            # http://localhost:5173 (proxies /api to :8000)
+npm run fetch-face-model               # once: the exam camera's face model (about 230 kB, from Google's MediaPipe storage)
 ```
 
 Demo accounts (seeded, password `password123`): admin `ADMIN-001`, teachers `T-0001` and `T-0002`, students `2026-00001` … `2026-00060`.
@@ -55,3 +56,9 @@ cd frontend; npm test; npm run lint; npm run typecheck
 - Login: 3 consecutive failures per ID number + IP lock the account for 15 minutes; admins can unlock.
 - Imported and admin-created accounts must change their default password on first login.
 - See docs/DECISIONS.md #14 about the Laravel 11 end-of-life advisories.
+
+## Exam integrity: what it does and does not do
+- The camera, when a quiz requires it, is always visible to the student. Video stays in the browser; only events such as "no face for 8 s" are sent. A lint rule and a test fail the build if exam code could record or upload frames.
+- Leaving the window, full-screen exits, copy/paste and shortcut attempts are recorded. Blocking copy, paste and screenshots is a **deterrent only**: a web page cannot stop operating-system screenshots or a phone camera. For high-stakes exams, use a lockdown browser; Safe Exam Browser support is a planned integration.
+- The server counts violations and applies the quiz's policy (log only, warn, auto-submit). Reports are flags for review, not proof of cheating.
+- MAC addresses are not recorded: browsers cannot read them. IP address, user agent and a device fingerprint are recorded at start and submit, and changes during an attempt are flagged.

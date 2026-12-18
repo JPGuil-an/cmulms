@@ -8,6 +8,7 @@ import { Countdown } from '@/components/Countdown';
 import { toast } from '@/components/toast';
 import { Alert, Badge, Button, Card, Field, Input, Modal, PageHeader, PageLoader, Table, Td } from '@/components/ui';
 import { formatDateTime } from '@/lib/time';
+import { ItemAnalysisView } from './ItemAnalysisView';
 import { quizStateBadge } from './QuizzesTab';
 
 export const SUBMIT_LABEL: Record<SubmitType, string> = {
@@ -95,8 +96,10 @@ function TeacherView({ quiz }: { quiz: Quiz }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [action, setAction] = useState<Action | null>(null);
+  const [view, setView] = useState<'attempts' | 'analysis'>('attempts');
   const attemptsQ = useQuery({ queryKey: ['quiz-attempts', quiz.id], queryFn: () => quizApi.attempts(quiz.id), refetchInterval: quiz.state === 'open' ? 20_000 : false });
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : 'Request failed.');
+  const exportCsv = useMutation({ mutationFn: () => quizApi.exportCsv(quiz.id), onError: fail });
   const publish = useMutation({
     mutationFn: (on: boolean) => quizApi.update(quiz.id, { is_published: on }),
     onSuccess: (q) => { qc.setQueryData(['quiz', quiz.id], q); qc.invalidateQueries({ queryKey: ['quizzes', quiz.course_id] }); toast.success(q.is_published ? 'Published. Students have been notified.' : 'Unpublished.'); },
@@ -127,11 +130,20 @@ function TeacherView({ quiz }: { quiz: Quiz }) {
         </div>
       </Card>
 
-      <section className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold">Attempts</h2>
-          <p className="text-sm text-slate-600">{started} of {rows.length} students started</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b">
+        <div role="tablist" aria-label="Quiz results" className="flex gap-1">
+          {(['attempts', 'analysis'] as const).map((k) => (
+            <button key={k} role="tab" type="button" aria-selected={view === k} onClick={() => setView(k)}
+              className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${view === k ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
+              {k === 'attempts' ? 'Attempts' : 'Item analysis'}
+            </button>
+          ))}
         </div>
+        <Button size="sm" variant="secondary" loading={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</Button>
+      </div>
+      {view === 'analysis' ? <ItemAnalysisView quizId={quiz.id} /> : (
+      <section className="space-y-2">
+        <p className="text-right text-sm text-slate-600">{started} of {rows.length} students started</p>
         {attemptsQ.isLoading ? <PageLoader /> : (
           <Table head={['Student', 'Attempts', 'Score kept', '']}>
             {rows.map((row) => (
@@ -143,6 +155,7 @@ function TeacherView({ quiz }: { quiz: Quiz }) {
                       {row.attempts.map((a) => (
                         <li key={a.id} className="flex flex-wrap items-center gap-2">
                           <Link to={`/courses/${quiz.course_id}/attempts/${a.id}`} className="text-brand-700 hover:underline">#{a.attempt_no}</Link>
+                          {a.violation_count > 0 && <Badge tone="amber">{a.violation_count} leave{a.violation_count === 1 ? '' : 's'}</Badge>}
                           {a.status === 'in_progress'
                             ? <><Badge tone="sky">In progress</Badge>{a.ends_at && <Countdown dueAt={a.ends_at} className="text-xs" />}
                               <Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'extra-time', row, attemptId: a.id })}>Extra time</Button>
@@ -164,6 +177,7 @@ function TeacherView({ quiz }: { quiz: Quiz }) {
           </Table>
         )}
       </section>
+      )}
       <ActionDialog quizId={quiz.id} action={action} onClose={() => setAction(null)} />
     </div>
   );

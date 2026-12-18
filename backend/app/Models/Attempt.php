@@ -15,16 +15,23 @@ class Attempt extends Model
         'copy', 'paste', 'cut', 'contextmenu', 'printscreen', 'shortcut', 'face_missing', 'multiple_faces',
         'camera_off', 'camera_restored', 'ip_changed', 'device_changed', 'offline', 'online'];
 
+    /** Recorded by the server only; a browser cannot report these. */
+    public const SERVER_EVENT_TYPES = ['ip_changed', 'device_changed'];
+
+    /** Leaving the exam. Events close together count as one episode (see IntegrityReport::episodes). */
+    public const VIOLATION_TYPES = ['tab_hidden', 'blur', 'fullscreen_exit'];
+
     protected $fillable = ['quiz_id', 'user_id', 'attempt_no', 'status', 'started_at', 'ends_at', 'submitted_at',
         'submit_type', 'score', 'max_score', 'disclosure_version', 'disclosure_accepted_at', 'honesty_accepted_at',
         'start_ip', 'submit_ip', 'start_user_agent', 'submit_user_agent', 'start_fingerprint', 'submit_fingerprint',
-        'extra_time_seconds'];
+        'extra_time_seconds', 'violation_count', 'violations_since', 'last_ip', 'last_fingerprint'];
 
     protected function casts(): array
     {
         return [
             'started_at' => 'datetime', 'ends_at' => 'datetime', 'submitted_at' => 'datetime',
-            'disclosure_accepted_at' => 'datetime', 'honesty_accepted_at' => 'datetime',
+            'disclosure_accepted_at' => 'datetime', 'honesty_accepted_at' => 'datetime', 'violations_since' => 'datetime',
+            'violation_count' => 'integer',
             'score' => 'decimal:2', 'max_score' => 'decimal:2', 'attempt_no' => 'integer', 'extra_time_seconds' => 'integer',
         ];
     }
@@ -47,6 +54,11 @@ class Attempt extends Model
     public function answers(): HasMany
     {
         return $this->hasMany(AttemptAnswer::class);
+    }
+
+    public function answerChanges(): HasMany
+    {
+        return $this->hasMany(AttemptAnswerChange::class)->orderBy('saved_at')->orderBy('id');
     }
 
     public function events(): HasMany

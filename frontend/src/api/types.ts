@@ -373,6 +373,7 @@ export interface AttemptView {
   submit_type: SubmitType | null;
   max_score: string;
   extra_time_seconds: number;
+  violation_count: number;
   remaining_seconds: number | null;
   server_now: string;
   score: string | null;
@@ -391,7 +392,8 @@ export interface QuizAttemptsRow {
   attempts_allowed: number;
   kept_score: number | null;
   attempts: { id: number; attempt_no: number; status: AttemptStatus; started_at: string; ends_at: string | null;
-    submitted_at: string | null; submit_type: SubmitType | null; score: string | null; max_score: string; extra_time_seconds: number }[];
+    submitted_at: string | null; submit_type: SubmitType | null; score: string | null; max_score: string; extra_time_seconds: number;
+    violation_count: number }[];
 }
 
 export interface Disclosure {
@@ -401,4 +403,36 @@ export interface Disclosure {
   statements: string[];
   dpo_contact: string;
   quiz: { camera_required: boolean; fullscreen_required: boolean; desktop_only: boolean; violation_policy: string; violation_threshold: number | null };
+}
+
+export interface IntegritySummary {
+  time_taken_seconds: number | null;
+  tab_leaves: number; away_seconds: number; fullscreen_exits: number; mouse_leaves: number;
+  copy: number; cut: number; paste: number; contextmenu: number; printscreen: number; shortcuts: number;
+  face_missing: number; face_missing_seconds: number; multiple_faces: number; multiple_faces_seconds: number;
+  camera_off: number; camera_off_seconds: number; offline: number; offline_seconds: number;
+  ip_changes: number; device_changes: number; violation_count: number;
+}
+
+export interface IntegrityReport {
+  attempt: { id: number; attempt_no: number; status: AttemptStatus; started_at: string; ends_at: string | null;
+    submitted_at: string | null; submit_type: SubmitType | null; score: string | null; max_score: string };
+  student: { id: number; id_number: string; full_name: string };
+  quiz: { id: number; title: string; violation_policy: Quiz['violation_policy']; violation_threshold: number | null;
+    camera_required: boolean; fullscreen_required: boolean };
+  summary: IntegritySummary;
+  device: Record<string, string | null>;
+  timeline: { type: string; occurred_at: string; client_at: string | null; duration_ms: number | null; meta: Record<string, unknown> | null }[];
+  answer_changes: { question_position: number | null; question_id: number; choice: string | null; saved_at: string }[];
+}
+
+export interface ItemAnalysis {
+  basis: 'first_graded_attempt';
+  students: number;
+  score: { mean: number; median: number; min: number; max: number; mean_percent: number } | null;
+  items: {
+    question_id: number; body: string | null; type: QuestionType | null; deleted: boolean;
+    attempts: number; correct: number; difficulty: number | null; discrimination: number | null; unanswered: number;
+    options: { id: number; body: string; is_correct: boolean; count: number }[];
+  }[];
 }

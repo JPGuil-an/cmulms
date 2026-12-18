@@ -35,11 +35,11 @@ Source of truth: [SPEC.md](../SPEC.md). Progress is tracked in [PROGRESS.md](PRO
 - [x] Extra time, reopen, extra attempt (audited)
 
 ## Phase 5 — Exam integrity and exam frontend
-- [ ] Disclosure, system check, ExamShell, CameraTile (local only), MediaPipe face events
-- [ ] Hooks: useServerClock, useAutosave, useOfflineQueue, useFocusTracking, useClipboardGuard, useDeviceFingerprint, useFullscreen
-- [ ] Server-enforced violation policy; IP/device change events
-- [ ] Integrity report, item analysis, CSV export
-- [ ] Guard test: no MediaRecorder / canvas upload in the exam feature
+- [x] Disclosure, system check, ExamShell, CameraTile (local only), MediaPipe face events
+- [x] Hooks: useServerClock, useAutosave, useOfflineQueue, useFocusTracking, useClipboardGuard, useDeviceFingerprint, useFullscreen
+- [x] Server-enforced violation policy; IP/device change events
+- [x] Integrity report, item analysis, CSV export
+- [x] Guard test: no MediaRecorder / canvas upload in the exam feature
 
 ## Phase 6 — Gradebook, assignments, admin, hardening
 - [ ] Assignments, submissions, late policy, grading

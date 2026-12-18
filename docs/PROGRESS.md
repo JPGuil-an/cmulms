@@ -129,5 +129,33 @@
 - Production JS bundle is now larger (Vite warns above 500 kB); route-level code splitting is planned for Phase 6.
 - Docker Compose still not run; Laravel 11 advisories (DECISIONS #14).
 
-## Next: Phase 5 — Exam integrity and exam frontend
-Disclosure-gated exam shell with system check, a local-only camera tile with face events, focus/clipboard/full-screen guards (deterrent only, said so in the UI), an offline answer queue, server-enforced violation policy, integrity report, item analysis, CSV export, and a test that forbids MediaRecorder and canvas uploads in the exam feature.
+## Phase 5 — Exam integrity: done (2026-12-18)
+
+**Backend**
+- Migration: `attempts.violation_count`, `violations_since`, `last_ip`, `last_fingerprint`; table `attempt_answer_changes`.
+- `IntegrityReport`: episode counting (DECISIONS #46), server-side IP/device change detection (#48), per-attempt summary and report.
+- Event batches now return the server's verdict (`violation_count`, `warn`, `status`); `auto_submit` finalizes the attempt as `auto_violation` on the server (#47). The browser cannot send `ip_changed` / `device_changed`.
+- Desktop-only check at start and resume (#50). Reopen resets the violation count. Time-outs are stamped at the deadline (#59).
+- New endpoints: `GET /attempts/{id}/report`, `GET /quizzes/{id}/item-analysis`, `GET /quizzes/{id}/export.csv` (audited).
+- The demo quiz uses the `warn` policy.
+
+**Frontend**
+- Start page: disclosure plus a **system check** (browser support, connection time, desktop-only, and camera permission with a live preview when required). Start enters full screen when required and sends the device fingerprint.
+- Exam shell: `useEventLog` (batched, localStorage-backed, keepalive flush on page hide), `useFocusTracking`, `useClipboardGuard`, `useFullscreen`, `useCameraFaceEvents` with a lazily loaded local MediaPipe detector, and `useAutosave` with the offline buffer (#55). Offline/online events are recorded.
+- UI: an always-visible, non-dismissible **camera tile** ("Video stays on this device and is not recorded", face status), blocking overlays for a lost camera or full-screen exit (timer keeps running), the server's warning modal, an "auto-submitted" notice, an offline banner, and "About exam protections" help text that says the blocking is a deterrent only.
+- Teacher: integrity report on the attempt page (flags for review, counts, event and answer timelines), leave counts in the attempts table, **Item analysis** tab, **Export CSV**.
+- Guard against recording: ESLint rule plus `noRecording.test.ts` (#52).
+
+**Tests**
+- Pest: 146 tests / 960 assertions. New (9): one violation per departure and the warn policy, server auto-submit at the threshold and counting again only after a reopen, log-only never submits, the browser cannot forge IP/device events, IP/device changes recorded once each (answer save, resume, submit), desktop-only refusal, AC 10 integrity report (counts, timeline, answer changes with letters, access control), item analysis numbers (difficulty, discrimination, distribution, first attempt only), CSV export (formula escaping, columns, audit).
+- Vitest: 50 tests. New: leaving the window is sent and the server's warning shown, the server's auto-submit ends the exam, clipboard and shortcut blocking with Tab untouched, camera tile visible with only face events sent (no face for 5 s → one event with its duration) and the camera-lost overlay with recovery, full-screen overlay, the offline buffer survives a reload and is re-sent, the no-recording guard (11 checks; a planted `MediaRecorder`/`toBlob` file fails both the test and ESLint).
+- Checked in the browser against MariaDB: system check, exam start, a simulated window leave → server warning; copy blocked; the events request carries only event data; teacher integrity report (1 counted leave, 3 s away, 1 copy attempt), item analysis, CSV export. Found and fixed: time-outs finalized late showed the wrong submission time (#59).
+
+### Known gaps
+- The camera tile, face detection and full screen could not be tried with a real camera here (the preview browser blocks camera access); they are covered by component tests with a mocked camera and detector. The face model file must be fetched once (`npm run fetch-face-model`).
+- Retention of exam records is still Phase 6. Safe Exam Browser support is a future integration.
+- Production JS bundle about 610 kB before gzip (MediaPipe is a separate lazy chunk); route-level code splitting is planned for Phase 6.
+- Docker Compose still not run; Laravel 11 advisories (DECISIONS #14).
+
+## Next: Phase 6 — Gradebook, assignments, admin, hardening
+Assignments with file submission and late policy, grade categories and gradebook with CSV export, admin screens, security hardening, privacy notice and consent log, retention jobs (attendance photos are done; exam records next), backups and load-test docs, and an accessibility pass.

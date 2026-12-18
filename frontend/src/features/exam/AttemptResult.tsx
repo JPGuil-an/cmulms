@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { AttemptView } from '@/api/types';
 import { Alert, Badge, Card, PageHeader, cx } from '@/components/ui';
+import { IntegrityReportView } from '@/features/quizzes/IntegrityReportView';
 import { SUBMIT_LABEL } from '@/features/quizzes/QuizPage';
 import { formatDateTime } from '@/lib/time';
 
@@ -82,15 +83,7 @@ export function StaffAttemptView({ attempt }: { attempt: AttemptView }) {
           {changed(d.start_user_agent, d.submit_user_agent) && <p className="text-amber-800">Browser changed before submitting.</p>}
         </Card>
       </div>
-      {!!attempt.events?.length && (
-        <Card className="mb-6 max-w-4xl p-4">
-          <h2 className="mb-1 font-semibold">Recorded events</h2>
-          <p className="mb-2 text-xs text-slate-500">Flags for review, not proof of cheating: notifications and system pop-ups also move focus.</p>
-          <ul className="text-sm">
-            {attempt.events.map((e, i) => <li key={i} className="tabular-nums">{formatDateTime(e.occurred_at)} · {e.type.replace(/_/g, ' ')}{e.duration_ms ? ` · ${Math.round(e.duration_ms / 1000)} s` : ''}</li>)}
-          </ul>
-        </Card>
-      )}
+      <IntegrityReportView attemptId={attempt.id} />
       {attempt.status === 'in_progress' && <div className="mb-4 max-w-3xl"><Alert tone="info">The student is still working. Answers shown are the ones saved so far.</Alert></div>}
       <ReviewList attempt={attempt} staff />
     </>

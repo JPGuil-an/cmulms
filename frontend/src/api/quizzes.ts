@@ -1,6 +1,7 @@
 import { useServerClockStore } from '@/lib/serverClock';
-import { api } from './client';
-import type { AikenPreview, AttemptView, Disclosure, Question, QuestionPool, Quiz, QuizAttemptsRow, QuizRule } from './types';
+import { api, downloadFile, xsrfToken } from './client';
+import type { QueuedEvent } from '@/lib/examQueue';
+import type { AikenPreview, AttemptView, Disclosure, IntegrityReport, ItemAnalysis, Question, QuestionPool, Quiz, QuizAttemptsRow, QuizRule } from './types';
 
 const clock = <T extends { server_now: string }>(started: number, data: T) => {
   useServerClockStore.getState().sync(data.server_now, started);
@@ -62,11 +63,49 @@ export const quizApi = {
     const t = Date.now();
     return api.get<{ data: QuizAttemptsRow[]; server_now: string }>(`/quizzes/${id}/attempts`).then((r) => clock(t, r.data).data);
   },
+  itemAnalysis: (id: number) => api.get<ItemAnalysis>(`/quizzes/${id}/item-analysis`).then((r) => r.data),
+  exportCsv: (id: number) => downloadFile(`/quizzes/${id}/export.csv`, `quiz-${id}-results.csv`),
   extraAttempt: (id: number, userId: number, reason: string) =>
     api.post<{ attempts_allowed: number }>(`/quizzes/${id}/extra-attempt`, { user_id: userId, reason }).then((r) => r.data),
 };
 
+export interface EventsResult {
+  stored: number;
+  violation_count: number;
+  violation_policy: 'log_only' | 'warn' | 'auto_submit';
+  violation_threshold: number | null;
+  warn: boolean;
+  status: AttemptView['status'];
+  submit_type: AttemptView['submit_type'];
+  server_now: string;
+}
+
+const API_BASE = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1`;
+
+/**
+ * Last-chance send when the page is closing. navigator.sendBeacon cannot add the XSRF header that
+ * Sanctum needs, so this uses fetch with keepalive instead. Events stay queued locally and are
+ * sent again (harmlessly) if the page comes back.
+ */
+export function flushEventsOnExit(attemptId: number, events: QueuedEvent[]) {
+  const token = xsrfToken();
+  const fp = api.defaults.headers.common['X-Device-Fingerprint'];
+  try {
+    void fetch(`${API_BASE}/attempts/${attemptId}/events`, {
+      method: 'POST', keepalive: true, credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest',
+        ...(token ? { 'X-XSRF-TOKEN': token } : {}), ...(typeof fp === 'string' ? { 'X-Device-Fingerprint': fp } : {}) },
+      body: JSON.stringify({ events }),
+    }).catch(() => undefined);
+  } catch { /* the page is going away; the local queue keeps them */ }
+}
+
 export const attemptApi = {
+  events: (id: number, events: QueuedEvent[]) => {
+    const t = Date.now();
+    return api.post<EventsResult>(`/attempts/${id}/events`, { events }).then((r) => clock(t, r.data));
+  },
+  report: (id: number) => api.get<IntegrityReport>(`/attempts/${id}/report`).then((r) => r.data),
   /** Start a new attempt or resume the one in progress. */
   start: (quizId: number, disclosureVersion: string, fingerprint?: string) => {
     const t = Date.now();

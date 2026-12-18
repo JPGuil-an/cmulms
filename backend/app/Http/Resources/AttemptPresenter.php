@@ -75,6 +75,7 @@ class AttemptPresenter
             'submit_type' => $a->submit_type,
             'max_score' => $a->max_score,
             'extra_time_seconds' => $a->extra_time_seconds,
+            'violation_count' => $a->violation_count,
             'remaining_seconds' => $a->isInProgress() ? $a->remainingSeconds() : null,
             'server_now' => now()->toIso8601String(),
         ];

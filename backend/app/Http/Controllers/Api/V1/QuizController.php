@@ -6,10 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\QuizRequest;
 use App\Http\Resources\AttemptPresenter;
 use App\Http\Resources\QuizResource;
+use App\Models\AttemptEvent;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\AttemptService;
+use App\Services\AuditLogger;
+use App\Services\IntegrityReport;
+use App\Services\ItemAnalysis;
 use App\Services\QuizService;
 use Illuminate\Http\Request;
 
@@ -118,11 +122,57 @@ class QuizController extends Controller
                         'started_at' => $a->started_at->toIso8601String(), 'ends_at' => $a->ends_at?->toIso8601String(),
                         'submitted_at' => $a->submitted_at?->toIso8601String(), 'submit_type' => $a->submit_type,
                         'score' => $a->score, 'max_score' => $a->max_score, 'extra_time_seconds' => $a->extra_time_seconds,
+                        'violation_count' => $a->violation_count,
                     ])->values(),
                 ];
             })->values(),
             'server_now' => now()->toIso8601String(),
         ]);
+    }
+
+    public function itemAnalysis(Quiz $quiz)
+    {
+        $this->authorize('manage', $quiz);
+
+        return response()->json(ItemAnalysis::forQuiz($quiz));
+    }
+
+    /**
+     * Results and integrity summary, one row per attempt, in Philippine time. Cells that a
+     * spreadsheet would treat as a formula are prefixed with an apostrophe. Audited.
+     */
+    public function export(Quiz $quiz)
+    {
+        $this->authorize('manage', $quiz);
+        $attempts = $quiz->attempts()->with('user:id,id_number,full_name')->get()
+            ->sortBy([fn ($a, $b) => strcmp($a->user->full_name, $b->user->full_name), ['attempt_no', 'asc']])->values();
+        $events = AttemptEvent::whereIn('attempt_id', $attempts->pluck('id'))->get()->groupBy('attempt_id');
+        $kept = $attempts->groupBy('user_id')->map(fn ($g) => AttemptService::keptScore($quiz, $g));
+        $tz = config('lms.timezone');
+        $fmt = fn ($d) => $d?->copy()->setTimezone($tz)->format('Y-m-d H:i:s') ?? '';
+
+        $header = ['ID number', 'Name', 'Attempt', 'Status', 'Started (PHT)', 'Submitted (PHT)', 'Submission', 'Minutes taken',
+            'Score', 'Max score', 'Kept score', 'Violations counted', 'Tab/window leaves', 'Seconds away', 'Full-screen exits',
+            'Copy/cut/paste/right-click', 'PrintScreen/shortcuts', 'No face (times)', 'No face (seconds)', 'Several faces (times)',
+            'Camera off (times)', 'Camera off (seconds)', 'Offline (times)', 'IP changes', 'Device changes', 'Start IP', 'Submit IP'];
+        AuditLogger::log('quiz.exported', $quiz, ['attempts' => $attempts->count()]);
+
+        return response()->streamDownload(function () use ($attempts, $events, $kept, $fmt, $header) {
+            $h = fopen('php://output', 'w');
+            fwrite($h, "\xEF\xBB\xBF"); // UTF-8 BOM so spreadsheet apps read names with ñ correctly
+            fputcsv($h, $header, ',', '"', '');
+            foreach ($attempts as $a) {
+                $s = IntegrityReport::summary($a, $events->get($a->id, collect()));
+                $row = [$a->user->id_number, $a->user->full_name, $a->attempt_no, $a->status, $fmt($a->started_at), $fmt($a->submitted_at),
+                    $a->submit_type ?? '', $s['time_taken_seconds'] === null ? '' : round($s['time_taken_seconds'] / 60, 1),
+                    $a->score ?? '', $a->max_score, $kept->get($a->user_id) ?? '', $s['violation_count'], $s['tab_leaves'], $s['away_seconds'],
+                    $s['fullscreen_exits'], $s['copy'] + $s['cut'] + $s['paste'] + $s['contextmenu'], $s['printscreen'] + $s['shortcuts'],
+                    $s['face_missing'], $s['face_missing_seconds'], $s['multiple_faces'], $s['camera_off'], $s['camera_off_seconds'],
+                    $s['offline'], $s['ip_changes'], $s['device_changes'], $a->start_ip ?? '', $a->submit_ip ?? ''];
+                fputcsv($h, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $row), ',', '"', '');
+            }
+            fclose($h);
+        }, 'quiz-'.$quiz->id.'-results.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
     }
 
     public function extraAttempt(Request $request, Quiz $quiz)

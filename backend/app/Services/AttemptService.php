@@ -6,6 +6,7 @@ use App\Jobs\ForceSubmitAttempt;
 use App\Models\ActivityProgress;
 use App\Models\Attempt;
 use App\Models\AttemptAnswer;
+use App\Models\AttemptAnswerChange;
 use App\Models\AttemptEvent;
 use App\Models\AttemptQuestion;
 use App\Models\Enrollment;
@@ -36,6 +37,10 @@ class AttemptService
     {
         if (empty($data['disclosure_accepted']) || ($data['disclosure_version'] ?? null) !== $quiz->disclosure_version) {
             throw ValidationException::withMessages(['disclosure_accepted' => 'You must read and accept the current disclosure before starting.']);
+        }
+        // The browser's user agent can be changed, so this is a convenience check, not a guarantee.
+        if ($quiz->desktop_only && preg_match('/Mobi|Android|iPhone|iPad|iPod/i', (string) $request->userAgent())) {
+            throw ValidationException::withMessages(['quiz' => 'This quiz must be taken on a desktop or laptop computer.']);
         }
 
         // Finish an expired attempt first so it does not block a new one.
@@ -72,7 +77,10 @@ class AttemptService
             $resumed = true;
         }
 
-        if (! $resumed) {
+        if ($resumed) {
+            // Resuming on another network or device is exactly what ip_changed / device_changed flag.
+            IntegrityReport::trackDevice($attempt, $request, $data['fingerprint'] ?? null);
+        } else {
             if ($attempt->ends_at) {
                 ForceSubmitAttempt::dispatch($attempt->id)->delay($this->finalizeAt($attempt));
             }
@@ -107,9 +115,14 @@ class AttemptService
         $updated = AttemptAnswer::where('attempt_id', $attempt->id)->where('question_id', $questionId)
             ->where('client_seq', '<', $seq)
             ->update([...$values, 'change_count' => DB::raw('change_count + 1')]);
+        $written = $updated > 0;
         if (! $updated) {
-            AttemptAnswer::insertOrIgnore([...$values, 'attempt_id' => $attempt->id, 'question_id' => $questionId,
-                'change_count' => 1, 'created_at' => $now]);
+            $written = AttemptAnswer::insertOrIgnore([...$values, 'attempt_id' => $attempt->id, 'question_id' => $questionId,
+                'change_count' => 1, 'created_at' => $now]) > 0;
+        }
+        if ($written) {
+            AttemptAnswerChange::create(['attempt_id' => $attempt->id, 'question_id' => $questionId,
+                'option_id' => $optionId, 'client_seq' => $seq, 'saved_at' => $now]);
         }
         $stored = AttemptAnswer::where('attempt_id', $attempt->id)->where('question_id', $questionId)->first(['option_id', 'client_seq']);
 
@@ -121,8 +134,12 @@ class AttemptService
         ];
     }
 
-    /** Batched integrity events. occurred_at is the server's clock; client ids make re-sends harmless. */
-    public function recordEvents(Attempt $attempt, array $events): int
+    /**
+     * Batched integrity events. occurred_at is the server's clock; client ids make re-sends
+     * harmless. Afterwards the server recounts violations and applies the quiz's policy: the
+     * browser only reports what happened, it never decides the consequence.
+     */
+    public function recordEvents(Attempt $attempt, array $events): array
     {
         $now = now();
         $accepting = $attempt->isInProgress() || ($attempt->submitted_at && $attempt->submitted_at->gt($now->copy()->subMinutes(2)));
@@ -139,7 +156,27 @@ class AttemptService
             'created_at' => $now,
         ], $events);
 
-        return AttemptEvent::insertOrIgnore($rows);
+        $stored = AttemptEvent::insertOrIgnore($rows);
+
+        $quiz = $attempt->quiz;
+        $before = $attempt->violation_count;
+        if ($attempt->isInProgress()) {
+            $count = IntegrityReport::recountViolations($attempt);
+            if ($quiz->violation_policy === 'auto_submit' && $quiz->violation_threshold && $count >= $quiz->violation_threshold) {
+                $attempt = $this->finalize($attempt, 'auto_violation');
+            }
+        }
+
+        return [
+            'stored' => $stored,
+            'violation_count' => $attempt->violation_count,
+            'violation_policy' => $quiz->violation_policy,
+            'violation_threshold' => $quiz->violation_threshold,
+            // The student is warned (policy "warn") or told why the attempt ended ("auto_submit").
+            'warn' => $quiz->violation_policy !== 'log_only' && $attempt->violation_count > $before,
+            'status' => $attempt->status,
+            'submit_type' => $attempt->submit_type,
+        ];
     }
 
     public function submit(Attempt $attempt, array $data, Request $request): Attempt
@@ -150,6 +187,7 @@ class AttemptService
         if (! $attempt->isInProgress()) {
             abort(409, 'This attempt has already been submitted.');
         }
+        IntegrityReport::trackDevice($attempt, $request, $data['fingerprint'] ?? null);
 
         return $this->finalize($attempt, 'manual', [
             'honesty_accepted_at' => now(),
@@ -165,8 +203,11 @@ class AttemptService
      */
     public function finalize(Attempt $attempt, string $type, array $extra = []): Attempt
     {
+        // A time-out happened at the deadline, even if the job, the sweep or the next page load
+        // that notices it runs later (for example while the queue was down).
+        $at = $type === 'auto_timeout' && $attempt->ends_at && $attempt->ends_at->lt(now()) ? $attempt->ends_at : now();
         $claimed = Attempt::whereKey($attempt->id)->where('status', 'in_progress')
-            ->update([...$extra, 'status' => 'submitted', 'submitted_at' => now(), 'submit_type' => $type, 'updated_at' => now()]);
+            ->update([...$extra, 'status' => 'submitted', 'submitted_at' => $at, 'submit_type' => $type, 'updated_at' => now()]);
         $attempt->refresh();
         if ($claimed) {
             $this->grade($attempt);
@@ -244,6 +285,8 @@ class AttemptService
         $attempt->forceFill([
             'status' => 'in_progress', 'submitted_at' => null, 'submit_type' => null, 'score' => null,
             'honesty_accepted_at' => null, 'ends_at' => now()->addMinutes($minutes),
+            // Earlier violations stay in the report but no longer count toward auto-submit.
+            'violation_count' => 0, 'violations_since' => now(),
         ])->save();
         ForceSubmitAttempt::dispatch($attempt->id)->delay($this->finalizeAt($attempt));
         $this->progress($attempt->quiz, $attempt->user_id, 'in_progress', $attempt->started_at);
