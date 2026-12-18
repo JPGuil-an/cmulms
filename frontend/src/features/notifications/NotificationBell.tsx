@@ -8,7 +8,7 @@ import { useServerClock } from '@/hooks/useServerClock';
 import { relativeTime } from '@/lib/time';
 
 const KEY = ['me', 'notifications'];
-const ICON: Record<string, string> = { announcement: '📢', material: '📄', activity: '📝', deadline: '⏰' };
+const ICON: Record<string, string> = { announcement: '📢', material: '📄', activity: '📝', deadline: '⏰', attendance: '🙋' };
 
 /** In-app notifications. Polls every minute; opening a notification marks it read and follows its link. */
 export function NotificationBell() {

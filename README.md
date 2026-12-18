@@ -22,7 +22,7 @@ php artisan key:generate
 php artisan migrate --seed
 php artisan serve --port=8000          # terminal 1
 php artisan queue:work --tries=3       # terminal 2 (CSV imports, auto-submit jobs)
-php artisan schedule:work              # terminal 3 (scheduled posts, deadline reminders)
+php artisan schedule:work              # terminal 3 (scheduled posts, reminders, attendance absences, photo retention)
 
 # 3. Frontend
 cd ..\frontend

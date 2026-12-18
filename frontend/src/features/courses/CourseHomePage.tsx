@@ -5,11 +5,12 @@ import { ApiError } from '@/api/client';
 import { coursesApi } from '@/api/courses';
 import { Alert, Badge, Button, PageHeader, PageLoader, cx } from '@/components/ui';
 import { CourseActivities } from '@/features/activities/CourseActivities';
+import { AttendanceTab } from '@/features/attendance/AttendanceTab';
 import { Stream } from '@/features/posts/Stream';
 import { CourseFormDialog } from './CourseFormDialog';
 import { Roster } from './Roster';
 
-type Tab = 'stream' | 'activities' | 'roster';
+type Tab = 'stream' | 'activities' | 'attendance' | 'roster';
 
 export default function CourseHomePage() {
   const id = Number(useParams().courseId);
@@ -28,6 +29,7 @@ export default function CourseHomePage() {
   const tabs: { k: Tab; label: string }[] = [
     { k: 'stream', label: 'Stream' },
     { k: 'activities', label: 'Activities' },
+    { k: 'attendance', label: 'Attendance' },
     ...(c.can.manage ? [{ k: 'roster' as const, label: 'Roster' }] : []),
   ];
   const requested = params.get('tab') as Tab | null;
@@ -52,6 +54,7 @@ export default function CourseHomePage() {
       <div role="tabpanel" id="course-panel" aria-labelledby={`tab-${tab}`}>
         {tab === 'stream' && <Stream course={c} />}
         {tab === 'activities' && <CourseActivities course={c} />}
+        {tab === 'attendance' && <AttendanceTab course={c} />}
         {tab === 'roster' && c.can.manage && <Roster course={c} />}
       </div>
       {c.can.update && <CourseFormDialog open={editing} onClose={() => setEditing(false)} course={c} />}

@@ -17,7 +17,9 @@ const GROUPS: { key: DashboardGroup; title: string; empty: string; tone: string 
 export const DASHBOARD_KEY = ['me', 'dashboard'] as const;
 
 export function itemLink(i: DashboardItem) {
-  return i.ref?.type === 'post' ? `/courses/${i.course.id}#post-${i.ref.id}` : `/courses/${i.course.id}?tab=activities`;
+  if (i.ref?.type === 'post') return `/courses/${i.course.id}#post-${i.ref.id}`;
+  if (i.ref?.type === 'attendancesession') return `/courses/${i.course.id}/attendance/${i.ref.id}`;
+  return `/courses/${i.course.id}?tab=activities`;
 }
 
 export function StudentDashboard({ data }: { data: Data }) {

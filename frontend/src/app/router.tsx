@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AuditLogsPage from '@/features/admin/AuditLogsPage';
+import AttendanceSessionPage from '@/features/attendance/AttendanceSessionPage';
 import TermsPage from '@/features/admin/TermsPage';
 import UsersPage from '@/features/admin/UsersPage';
 import ChangePasswordPage from '@/features/auth/ChangePasswordPage';
@@ -23,6 +24,7 @@ export const routes = [
           { path: 'change-password', element: <ChangePasswordPage /> },
           { path: 'courses', element: <CourseListPage /> },
           { path: 'courses/:courseId', element: <CourseHomePage /> },
+          { path: 'courses/:courseId/attendance/:sessionId', element: <AttendanceSessionPage /> },
           {
             element: <RequireRole roles={['admin', 'teacher']} />,
             children: [{ path: 'imports/students', element: <CsvImportWizard /> }],

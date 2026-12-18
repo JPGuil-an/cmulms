@@ -39,4 +39,16 @@ return [
 
     // Students get a reminder this many hours before an activity is due.
     'reminder_hours' => (int) env('LMS_REMINDER_HOURS', 24),
+
+    'attendance' => [
+        'disk' => env('LMS_PRIVATE_DISK', 'local'),
+        // A capture token (issued after the code check) is valid this long and only once.
+        'token_ttl_minutes' => (int) env('LMS_ATTENDANCE_TOKEN_TTL', 5),
+        'photo_max_kb' => 4096,
+        'photo_max_side' => 1280, // photos are re-encoded as JPEG, which also drops EXIF/GPS metadata
+        // "One semester": photos are deleted this many days after the session closes; the record stays.
+        'photo_retention_days' => (int) env('LMS_ATTENDANCE_PHOTO_RETENTION_DAYS', 180),
+        'photo_url_ttl_minutes' => 10,
+        'verify_per_minute' => 10,
+    ],
 ];

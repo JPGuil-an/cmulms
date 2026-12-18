@@ -227,3 +227,46 @@ export interface AppNotification {
   read_at: string | null;
   created_at: string;
 }
+
+export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
+
+export interface AttendanceRecord {
+  id: number;
+  user_id: number;
+  status: AttendanceStatus;
+  submitted_at: string | null;
+  photo_url: string | null;
+  photo_purged: boolean;
+  ip?: string | null;
+  user_agent?: string | null;
+  override: { by: string | null; reason: string; at: string | null } | null;
+}
+
+export interface AttendanceSession {
+  id: number;
+  course_id: number;
+  title: string;
+  opens_at: string;
+  closes_at: string;
+  late_after: string | null;
+  requires_code: boolean;
+  code_rotates_minutes: number | null;
+  state: 'upcoming' | 'open' | 'closed';
+  finalized: boolean;
+  activity_id: number | null;
+  code?: { value: string; expires_at: string | null };
+  counts?: { records: number; present: number; late: number; absent: number; excused: number };
+  my_record?: AttendanceRecord | null;
+  can: { manage: boolean; check_in: boolean };
+}
+
+export interface AttendanceRosterRow {
+  student: { id: number; id_number: string; full_name: string };
+  record: AttendanceRecord | null;
+}
+
+export interface AttendanceRoster {
+  data: AttendanceRosterRow[];
+  summary: { students: number; present: number; late: number; absent: number; excused: number; pending: number };
+  server_now: string;
+}

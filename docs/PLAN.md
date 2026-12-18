@@ -21,10 +21,10 @@ Source of truth: [SPEC.md](../SPEC.md). Progress is tracked in [PROGRESS.md](PRO
 - [x] Frontend stream, composer, dashboard with server-offset countdowns
 
 ## Phase 3 — Attendance
-- [ ] Sessions with open/close/late thresholds, optional (rotating) code
-- [ ] verify-code → short-lived single-use capture token
-- [ ] LiveCapture (getUserMedia + canvas, no file upload), server timestamp, status computation
-- [ ] Teacher roster with audited overrides, private storage + signed URLs, retention job
+- [x] Sessions with open/close/late thresholds, optional (rotating) code
+- [x] verify-code → short-lived single-use capture token
+- [x] LiveCapture (getUserMedia + canvas, no file upload), server timestamp, status computation
+- [x] Teacher roster with audited overrides, private storage + signed URLs, retention job
 
 ## Phase 4 — Quiz engine
 - [ ] Pools, questions, options; Aiken parser with line-numbered preview

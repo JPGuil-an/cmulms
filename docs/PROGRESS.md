@@ -66,5 +66,35 @@
 - Notifications are in-app only (no email).
 - Run `php artisan schedule:work` locally, or scheduled posts will not notify (they still become visible on time).
 
-## Next: Phase 3 — Attendance
-Sessions with open/close/late thresholds, optional rotating access code, verify-code → single-use capture token, LiveCapture (getUserMedia + canvas, no file upload), server timestamps, teacher roster with audited overrides, private photos with signed URLs, retention job.
+## Phase 3 — Attendance: done (2026-12-18)
+
+**Backend**
+- Migrations: `attendance_sessions` (encrypted code secret, optional rotation, `finalized_at`), `attendance_capture_tokens` (hashed, single-use), `attendance_records` (unique per session and student; server time, IP, user agent, photo, override fields).
+- `POST /courses/{id}/attendance-sessions`, `GET /courses/{id}/attendance-sessions`, `GET/PATCH/DELETE /attendance-sessions/{id}`, `POST /attendance-sessions/{id}/code/regenerate`.
+- Check-in: `POST /attendance-sessions/{id}/verify-code` (server-side code check → 5-minute single-use capture token), then `POST /attendance-sessions/{id}/submit` (photo + token). The server sets the time, IP and user agent, and computes present or late.
+- Teacher: `GET /attendance-sessions/{id}/records` (every active student with their record and a summary), `PATCH /attendance-records/{id}` and `POST /attendance-sessions/{id}/records` (change or set a status, reason required, audited).
+- Photos: re-encoded as JPEG (drops EXIF and GPS), private disk, `GET /attendance-records/{id}/photo` through a 10-minute relative signed URL plus the policy check.
+- Each session is also an `attendance` activity, so it appears on the student dashboard. Check-ins, overrides and absences update its progress (present → done, late → late, absent → missed). Students are notified when a session is created.
+- Scheduler: `lms:finalize-attendance` (every minute: marks absentees after close) and `lms:purge-attendance-photos` (daily: photos older than 180 days).
+- Seeder: IT 221 has a finished session (25 present, 5 late, 10 absent), a session open now with a code, and CS 211 has a lab session tomorrow with a code that changes every minute.
+
+**Frontend**
+- Course page **Attendance** tab: sessions with their window and status. Teachers see check-in counts; students see their status or a Check in button.
+- Session form: title, window in Philippine time, optional late threshold, optional code with optional rotation.
+- Teacher session page: a large access code with a "new code in m:ss" countdown, a full-screen projector view, and a New code button. The roster has photo thumbnails (click to enlarge), server time, IP, and a Change status dialog that requires a reason. It refreshes every 10 s while the session is open.
+- Student check-in: step 1 is the code (checked by the server); step 2 is LiveCapture, a mirrored live front-camera preview with a visible "Camera on" badge, Take photo, then Retake or Submit. There is no file input. The camera turns off when the student leaves the screen or submits. The screen explains exactly what is sent and when photos are deleted. It handles a blocked or missing camera (with "tell your teacher") and an expired token (back to step 1).
+- Dashboard and Activities links open the attendance session page; the notification bell has an attendance icon.
+
+**Tests**
+- Pest: 96 tests / 528 assertions. New (19): AC 4 (no token without the right code, the client's time is ignored, the record time is server time), token single use and binding to its student and session, token expiry, late threshold, not open yet or closed, outsiders and other teachers, code rotation with a one-window grace, code regeneration, the photo is stored re-encoded and the signed URL rejects other users, unsigned links and expired signatures, non-image rejected, audited overrides, manual marks, absent sweep after close and undoing it on reopen, re-grading on a moved threshold without touching overrides, retention purge, delete protection, list views.
+- Vitest: 28 tests. New (5): the camera is not shown or started until the server accepts the code, there is no file input, the captured frame is uploaded with the token only after Submit and the camera stops, an expired token returns to step 1, and a blocked camera shows help.
+- Checked in the browser against MariaDB (teacher: code display, roster, an override with a reason; student: dashboard item, wrong code refused, correct code accepted). The preview browser blocks camera access, so the capture step was checked by sending a canvas JPEG from the page through the real verify-code and submit endpoints: 201 present, the signed photo URL serves a JPEG, and reusing the token returns 409. This found two bugs, both fixed: the roster selected a `middle_name` column that does not exist (SQLite tests did not catch it, so the tests now also check the student name), and attendance records were missing `StoresUtc`.
+
+### Known gaps
+- The real camera capture (getUserMedia on a phone) has not been tried on a device; it is covered by component tests with a mocked camera. Camera access needs HTTPS or localhost.
+- Docker Compose still not run; Laravel 11 advisories (DECISIONS #14).
+- The privacy notice that covers attendance photos is part of Phase 6 (`docs/PRIVACY.md`).
+- The production JS bundle is about 520 kB (Vite warns above 500 kB); route-level code splitting is planned for Phase 6.
+
+## Next: Phase 4 — Quiz engine
+Pools and questions with an Aiken parser and preview, quizzes with pool rules and settings, transactional start/resume with a randomized persisted layout, server timer with forced submit and a scheduler sweep, idempotent autosave, auto-grading, extra time and reopen (audited).

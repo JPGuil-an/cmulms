@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\V1\Admin\SectionController;
 use App\Http\Controllers\Api\V1\Admin\TermController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\AttachmentController;
+use App\Http\Controllers\Api\V1\AttendanceRecordController;
+use App\Http\Controllers\Api\V1\AttendanceSessionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CourseController;
@@ -56,6 +58,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('posts/{post}/comments', [CommentController::class, 'index'])->name('comments.index');
         Route::post('posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:20,1')->name('comments.store');
         Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+        // Attendance
+        Route::get('courses/{course}/attendance-sessions', [AttendanceSessionController::class, 'index'])->name('attendance.index');
+        Route::post('courses/{course}/attendance-sessions', [AttendanceSessionController::class, 'store'])->name('attendance.store');
+        Route::get('attendance-sessions/{session}', [AttendanceSessionController::class, 'show'])->name('attendance.show');
+        Route::patch('attendance-sessions/{session}', [AttendanceSessionController::class, 'update'])->name('attendance.update');
+        Route::delete('attendance-sessions/{session}', [AttendanceSessionController::class, 'destroy'])->name('attendance.destroy');
+        Route::post('attendance-sessions/{session}/code/regenerate', [AttendanceSessionController::class, 'regenerateCode'])->name('attendance.code');
+        Route::post('attendance-sessions/{session}/verify-code', [AttendanceSessionController::class, 'verifyCode'])
+            ->middleware('throttle:'.config('lms.attendance.verify_per_minute').',1')->name('attendance.verify');
+        Route::post('attendance-sessions/{session}/submit', [AttendanceSessionController::class, 'submit'])
+            ->middleware('throttle:10,1')->name('attendance.submit');
+        Route::get('attendance-sessions/{session}/records', [AttendanceSessionController::class, 'records'])->name('attendance.records');
+        Route::post('attendance-sessions/{session}/records', [AttendanceRecordController::class, 'store'])->name('attendance-records.store');
+        Route::patch('attendance-records/{record}', [AttendanceRecordController::class, 'update'])->name('attendance-records.update');
+        Route::get('attendance-records/{record}/photo', [AttendanceRecordController::class, 'photo'])
+            ->middleware('signed:relative')->name('attendance-records.photo');
 
         // Activities, dashboard, notifications
         Route::get('courses/{course}/activities', [ActivityController::class, 'index'])->name('activities.index');

@@ -8,7 +8,7 @@ use Illuminate\Notifications\Notification;
  * In-app (database) notification for course events. Delivery is batched by
  * App\Jobs\NotifyCourseStudents, so this class itself is not queued.
  *
- * kind: announcement | material | activity | deadline
+ * kind: announcement | material | activity | deadline | attendance
  */
 class CourseNotification extends Notification
 {

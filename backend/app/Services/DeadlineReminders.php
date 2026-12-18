@@ -13,6 +13,7 @@ class DeadlineReminders
         $n = 0;
         Activity::query()->visible()
             ->whereNull('reminded_at')
+            ->where('type', '!=', 'attendance') // short windows; students are notified when the session is created
             ->whereBetween('due_at', [now(), now()->addHours(config('lms.reminder_hours'))])
             ->whereHas('course', fn ($c) => $c->where('is_archived', false))
             ->with('course')

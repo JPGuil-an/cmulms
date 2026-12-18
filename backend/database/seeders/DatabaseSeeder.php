@@ -3,11 +3,14 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\ActivityProgress;
+use App\Models\AttendanceSession;
 use App\Models\Course;
 use App\Models\Post;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\AttendanceService;
 use App\Services\PostService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -59,6 +62,39 @@ class DatabaseSeeder extends Seeder
         $c2->coTeachers()->syncWithoutDetaching([$t1->id]);
 
         $this->seedClassSpace($c1, $c2, $t1, $t2);
+        $this->seedAttendance($c1, $c2, $t1, $t2);
+    }
+
+    /**
+     * One finished session (with self check-ins but no photos, absentees recorded), one open now
+     * with an access code, and one tomorrow with a rotating code.
+     */
+    private function seedAttendance(Course $c1, Course $c2, User $t1, User $t2): void
+    {
+        if (AttendanceSession::exists()) {
+            return;
+        }
+        $svc = app(AttendanceService::class);
+        $tz = config('lms.timezone');
+
+        $start = now($tz)->subDay()->setTime(9, 0);
+        $past = $svc->create($c1, $t1, ['title' => 'Lecture: Week 1', 'opens_at' => $start, 'closes_at' => $start->copy()->addMinutes(30),
+            'late_after' => $start->copy()->addMinutes(10)]);
+        foreach ($c1->activeStudents()->orderBy('id')->limit(30)->get() as $i => $u) {
+            $at = $start->copy()->addMinutes($i % 6 === 0 ? 14 : 2 + $i % 7);
+            $record = $past->records()->create(['user_id' => $u->id, 'status' => $past->statusAt($at), 'submitted_at' => $at,
+                'ip' => '10.0.0.'.(20 + $i), 'user_agent' => 'Seeder (no photo)']);
+            ActivityProgress::create(['activity_id' => $past->activity_id, 'user_id' => $u->id,
+                'status' => $record->status === 'late' ? 'late' : 'done', 'started_at' => $at, 'completed_at' => $at]);
+        }
+        $svc->finalizeDue();
+
+        $svc->create($c1, $t1, ['title' => 'Lecture: Week 2', 'opens_at' => now()->subMinutes(5), 'closes_at' => now()->addHours(2),
+            'late_after' => now()->addMinutes(15), 'requires_code' => true]);
+
+        $lab = now($tz)->addDay()->setTime(13, 0);
+        $svc->create($c2, $t2, ['title' => 'Lab 1 attendance', 'opens_at' => $lab, 'closes_at' => $lab->copy()->addMinutes(45),
+            'late_after' => $lab->copy()->addMinutes(15), 'requires_code' => true, 'code_rotates_minutes' => 1]);
     }
 
     /** A few posts and readings so the stream and dashboard have something to show. */
