@@ -9,6 +9,19 @@ export function formatDateTime(iso: string | null | undefined): string {
   return iso ? dt.format(new Date(iso)) : '—';
 }
 
+const day = new Intl.DateTimeFormat('en-PH', { timeZone: TIMEZONE, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const tm = new Intl.DateTimeFormat('en-PH', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** "Monday, 1 February 2027" in Manila time, for timeline date headings. */
+export function formatDayHeading(iso: string): string {
+  return day.format(new Date(iso));
+}
+
+/** "09:30" in Manila time. */
+export function formatTime(iso: string): string {
+  return tm.format(new Date(iso));
+}
+
 export function formatDate(iso: string | null | undefined): string {
   return iso ? d.format(new Date(iso)) : '—';
 }

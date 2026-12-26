@@ -1,17 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { activitiesApi } from '@/api/activities';
 import type { DashboardGroup, DashboardItem, StudentDashboard as Data } from '@/api/types';
+import { ActivityIcon } from '@/components/ActivityIcon';
 import { ACTIVITY_LABEL, Countdown, StatusBadge } from '@/components/Countdown';
 import { toast } from '@/components/toast';
-import { Button, Card, EmptyState, cx } from '@/components/ui';
-import { formatDateTime } from '@/lib/time';
+import { Block, Button, EmptyState, Select } from '@/components/ui';
+import { formatDateTime, formatDayHeading, formatTime } from '@/lib/time';
 
 const GROUPS: { key: DashboardGroup; title: string; empty: string; tone: string }[] = [
-  { key: 'overdue', title: 'Overdue', empty: 'Nothing overdue.', tone: 'border-red-500' },
-  { key: 'due_soon', title: 'Due soon', empty: 'Nothing due in the next few days.', tone: 'border-amber-500' },
-  { key: 'upcoming', title: 'Upcoming', empty: 'Nothing upcoming.', tone: 'border-sky-500' },
-  { key: 'completed', title: 'Completed', empty: 'Nothing completed yet.', tone: 'border-green-600' },
+  { key: 'overdue', title: 'Overdue', empty: 'Nothing overdue.', tone: 'text-[#ca3120]' },
+  { key: 'due_soon', title: 'Due soon', empty: 'Nothing due in the next few days.', tone: 'text-[#b05e00]' },
+  { key: 'upcoming', title: 'Upcoming', empty: 'Nothing upcoming.', tone: 'text-ink' },
+  { key: 'completed', title: 'Completed', empty: 'Nothing completed yet.', tone: 'text-[#357a32]' },
 ];
 
 export const DASHBOARD_KEY = ['me', 'dashboard'] as const;
@@ -19,35 +21,72 @@ export const DASHBOARD_KEY = ['me', 'dashboard'] as const;
 export function itemLink(i: DashboardItem) {
   if (i.ref?.type === 'post') return `/courses/${i.course.id}#post-${i.ref.id}`;
   if (i.ref?.type === 'quiz') return `/courses/${i.course.id}/quizzes/${i.ref.id}`;
+  if (i.ref?.type === 'assignment') return `/courses/${i.course.id}/assignments/${i.ref.id}`;
   if (i.ref?.type === 'attendancesession') return `/courses/${i.course.id}/attendance/${i.ref.id}`;
   return `/courses/${i.course.id}?tab=activities`;
 }
 
+const ACTION: Record<string, string> = { quiz: 'Attempt quiz', assignment: 'Add submission', attendance: 'Check in' };
+const DUE_VERB: Record<string, string> = { quiz: 'closes', assignment: 'is due', reading: 'is due', attendance: 'closes' };
+
+/** The student's to-dos as a Moodle-style Timeline block: grouped by status, then by day. */
 export function StudentDashboard({ data }: { data: Data }) {
+  const [show, setShow] = useState<'all' | DashboardGroup>('all');
   const total = data.counts.overdue + data.counts.due_soon + data.counts.upcoming;
+  const groups = show === 'all' ? GROUPS : GROUPS.filter((g) => g.key === show);
+
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-slate-600" aria-live="polite">
+    <Block title="Timeline" actions={
+      <label className="flex items-center gap-2 text-sm">
+        <span className="sr-only">Show</span>
+        <Select value={show} onChange={(e) => setShow(e.target.value as typeof show)} className="w-auto py-1">
+          <option value="all">All</option>
+          {GROUPS.map((g) => <option key={g.key} value={g.key}>{g.title} ({data.counts[g.key]})</option>)}
+        </Select>
+      </label>
+    }>
+      <p className="mb-4 text-[0.95rem] text-slate-600" aria-live="polite">
         {total === 0 ? 'You are all caught up.' : `${total} to-do${total === 1 ? '' : 's'}`}
-        {data.counts.overdue > 0 && <span className="font-medium text-red-700"> · {data.counts.overdue} overdue</span>}
+        {data.counts.overdue > 0 && <span className="font-semibold text-[#ca3120]"> · {data.counts.overdue} overdue</span>}
       </p>
-      {GROUPS.map((g) => (
-        <section key={g.key} aria-labelledby={`grp-${g.key}`}>
-          <h2 id={`grp-${g.key}`} className="mb-2 flex items-center gap-2 text-lg font-semibold">
-            {g.title} <span className="rounded-full bg-slate-100 px-2 text-sm font-medium text-slate-600">{data.counts[g.key]}</span>
-          </h2>
-          {data.groups[g.key].length ? (
-            <ul className="space-y-2">
-              {data.groups[g.key].map((i) => <TodoRow key={i.id} item={i} tone={g.tone} />)}
-            </ul>
-          ) : <p className="text-sm text-slate-500">{g.empty}</p>}
-        </section>
+      <div className="space-y-6">
+        {groups.map((g) => (
+          <section key={g.key} aria-labelledby={`grp-${g.key}`}>
+            <h3 id={`grp-${g.key}`} className={`mb-2 flex items-center gap-2 text-[1.05rem] font-bold ${g.tone}`}>
+              {g.title} <span className="rounded bg-[#e9ecef] px-1.5 text-xs font-semibold text-ink">{data.counts[g.key]}</span>
+            </h3>
+            {data.groups[g.key].length
+              ? <DayList items={data.groups[g.key]} />
+              : <p className="border-t border-line pt-3 text-[0.95rem] text-slate-500">{g.empty}</p>}
+          </section>
+        ))}
+      </div>
+    </Block>
+  );
+}
+
+/** Items under day headings ("Monday, 1 February 2027"), like Moodle's timeline. */
+function DayList({ items }: { items: DashboardItem[] }) {
+  const days: { label: string; items: DashboardItem[] }[] = [];
+  for (const i of items) {
+    const label = i.due_at ? formatDayHeading(i.due_at) : 'No due date';
+    const last = days[days.length - 1];
+    if (last?.label === label) last.items.push(i);
+    else days.push({ label, items: [i] });
+  }
+  return (
+    <div>
+      {days.map((d) => (
+        <div key={d.label}>
+          <p className="border-t border-line bg-[#f8f9fa] px-2 py-1.5 text-sm font-semibold text-ink">{d.label}</p>
+          <ul>{d.items.map((i) => <TodoRow key={i.id} item={i} />)}</ul>
+        </div>
       ))}
     </div>
   );
 }
 
-function TodoRow({ item: i, tone }: { item: DashboardItem; tone: string }) {
+function TodoRow({ item: i }: { item: DashboardItem }) {
   const qc = useQueryClient();
   const done = i.status === 'done' || i.status === 'late';
   const mark = useMutation({
@@ -62,29 +101,30 @@ function TodoRow({ item: i, tone }: { item: DashboardItem; tone: string }) {
   });
 
   return (
-    <li>
-      <Card className={cx('flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 p-3 sm:p-4', tone)}>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            {ACTIVITY_LABEL[i.type]} · {i.course.code}
-          </p>
-          <Link to={itemLink(i)} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">{i.title}</Link>
-          <p className="mt-0.5 text-sm text-slate-600">
-            {i.due_at ? <>Due {formatDateTime(i.due_at)}</> : 'No due date'}
-            {i.time_limit_minutes ? <> · Time limit {i.time_limit_minutes} min</> : null}
-            {done && i.completed_at && <> · Completed {formatDateTime(i.completed_at)}</>}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {!done && i.due_at && <Countdown dueAt={i.due_at} className="text-sm font-medium" />}
-          <StatusBadge status={i.status} />
-          {i.type === 'reading' && (
-            <Button size="sm" variant={done ? 'ghost' : 'secondary'} loading={mark.isPending} onClick={() => mark.mutate()}>
-              {done ? 'Undo' : 'Mark done'}
-            </Button>
-          )}
-        </div>
-      </Card>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-2 py-3">
+      <span className="hidden w-11 shrink-0 text-sm tabular-nums text-slate-600 sm:inline">{i.due_at ? formatTime(i.due_at) : ''}</span>
+      <ActivityIcon type={i.type} />
+      <div className="min-w-0 flex-1">
+        <Link to={itemLink(i)} className="font-semibold text-brand-600 hover:underline">{i.title}</Link>
+        <p className="text-sm text-slate-600">
+          {ACTIVITY_LABEL[i.type]} {i.due_at ? DUE_VERB[i.type] ?? 'is due' : ''} · {i.course.code}
+          {i.time_limit_minutes ? <> · Time limit {i.time_limit_minutes} min</> : null}
+          {done && i.completed_at && <> · Completed {formatDateTime(i.completed_at)}</>}
+        </p>
+      </div>
+      <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
+        {!done && i.due_at && <Countdown dueAt={i.due_at} className="text-sm" />}
+        <StatusBadge status={i.status} />
+        {i.type === 'reading' ? (
+          <Button size="sm" variant={done ? 'ghost' : 'secondary'} loading={mark.isPending} onClick={() => mark.mutate()}>
+            {done ? 'Undo' : 'Mark done'}
+          </Button>
+        ) : !done && ACTION[i.type] && i.status !== 'missed' ? (
+          <Link to={itemLink(i)} className="rounded-lg border border-brand-600 px-2.5 py-1 text-sm text-brand-600 hover:bg-brand-600 hover:text-white" aria-label={`${ACTION[i.type]}: ${i.title}`}>
+            {ACTION[i.type]}
+          </Link>
+        ) : null}
+      </div>
     </li>
   );
 }

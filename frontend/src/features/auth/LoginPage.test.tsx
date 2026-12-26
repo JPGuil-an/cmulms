@@ -36,13 +36,13 @@ beforeEach(() => {
 async function submit(id = '2026-00001', pw = 'secret') {
   await userEvent.type(await screen.findByLabelText('ID number'), id);
   await userEvent.type(screen.getByLabelText('Password'), pw);
-  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
 }
 
 describe('LoginPage', () => {
   it('validates required fields', async () => {
     renderApp('/login');
-    await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }));
     expect(await screen.findByText('Enter your ID number.')).toBeInTheDocument();
     expect(login).not.toHaveBeenCalled();
   });
@@ -74,7 +74,7 @@ describe('LoginPage', () => {
     const { router } = renderApp('/login');
     await submit();
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(await screen.findByText('Welcome, Juan')).toBeInTheDocument();
+    expect(await screen.findByText('Hi, Juan!')).toBeInTheDocument();
   });
 });
 

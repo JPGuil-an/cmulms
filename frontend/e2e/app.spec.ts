@@ -8,7 +8,7 @@ async function signIn(page: Page, id: string, password = PASSWORD) {
   await page.goto('/login');
   await page.getByLabel('ID number').fill(id);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Log in' }).click();
 }
 
 /** First sign-in shows the privacy notice; acknowledge it if asked. */

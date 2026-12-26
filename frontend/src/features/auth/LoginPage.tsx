@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { authApi } from '@/api/auth';
 import { ApiError } from '@/api/client';
+import { LogoMark } from '@/app/AppLayout';
 import { useAuth } from '@/app/auth';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { formatDateTime } from '@/lib/time';
@@ -45,11 +46,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-700 to-brand-800 px-4">
-      <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow-xl">
-        <div className="mb-6 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Central Mindanao University</p>
-          <h1 className="mt-1 text-xl font-bold">CISC Learner Management System</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#e9edf2] bg-[radial-gradient(circle_at_20%_20%,#dbe7f3_0,transparent_45%),radial-gradient(circle_at_80%_80%,#e3ecf5_0,transparent_40%)] px-4 py-10">
+      <main id="main" className="w-full max-w-[420px] rounded-lg border border-line bg-white px-8 py-9 shadow-sm">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <LogoMark className="h-14 w-14" />
+          <p className="mt-3 text-sm text-slate-600">Central Mindanao University</p>
+          <h1 className="text-[1.4rem] font-bold text-ink">Log in to CMU CISC LMS</h1>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {error && <Alert tone={error.tone}>{error.text}</Alert>}
@@ -59,13 +61,16 @@ export default function LoginPage() {
           <Field label="Password" error={errors.password?.message}>
             {(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="current-password" invalid={!!errors.password} {...register('password')} />}
           </Field>
-          <Button type="submit" className="w-full" loading={isSubmitting}>Sign in</Button>
+          <Button type="submit" className="w-full py-2" loading={isSubmitting}>Log in</Button>
         </form>
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Forgot your password? Ask your teacher or the CISC administrator to reset it.
+        <p className="mt-5 text-sm text-slate-600">
+          <strong className="font-semibold text-ink">Forgot your password?</strong> Ask your teacher or the CISC administrator to reset it.
         </p>
-        <p className="mt-2 text-center text-xs"><a href="/privacy" className="text-brand-700 hover:underline">Privacy notice</a></p>
-      </div>
+        <div className="mt-6 border-t border-line pt-4 text-sm">
+          <a href="/privacy">Privacy notice</a>
+        </div>
+      </main>
+      <p className="mt-6 text-sm text-slate-600">College of Information Sciences and Computing</p>
     </div>
   );
 }

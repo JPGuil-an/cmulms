@@ -25,16 +25,16 @@ export function Countdown({ dueAt, className }: { dueAt: string; className?: str
 }
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  not_started: { label: 'Not started', cls: 'bg-slate-100 text-slate-700' },
-  in_progress: { label: 'In progress', cls: 'bg-sky-100 text-sky-800' },
-  done: { label: 'Done', cls: 'bg-green-100 text-green-800' },
-  late: { label: 'Done late', cls: 'bg-amber-100 text-amber-900' },
-  missed: { label: 'Missed', cls: 'bg-red-100 text-red-800' },
+  not_started: { label: 'Not started', cls: 'border-line bg-white text-ink' },
+  in_progress: { label: 'In progress', cls: 'border-[#cde0ef] bg-[#dbe9f4] text-[#164d6f]' },
+  done: { label: 'Done', cls: 'border-[#c7dcc6] bg-[#d7e6d6] text-[#1c3f1a]' },
+  late: { label: 'Done late', cls: 'border-[#fbe8cd] bg-[#fcefdc] text-[#7d5a29]' },
+  missed: { label: 'Missed', cls: 'border-[#efc1bc] bg-[#f4d6d2] text-[#691911]' },
 };
 
 export function StatusBadge({ status }: { status: string }) {
   const s = STATUS[status] ?? STATUS.not_started;
-  return <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', s.cls)}>{s.label}</span>;
+  return <span className={cx('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold', s.cls)}>{s.label}</span>;
 }
 
 export const ACTIVITY_LABEL: Record<string, string> = {

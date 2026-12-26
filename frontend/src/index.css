@@ -2,4 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-:focus-visible { outline-color: #16a34a; }
+@layer base {
+  html { font-size: 15px; }
+  body { @apply bg-page text-ink; }
+  a { @apply text-brand-600; }
+  a:hover { @apply text-brand-800; }
+}
+
+:focus-visible { outline-color: #0f6cbf; }

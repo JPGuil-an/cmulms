@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { coursesApi } from '@/api/courses';
 import { hasRole, useAuth } from '@/app/auth';
-import { Alert, Badge, Button, Card, EmptyState, PageHeader, PageLoader } from '@/components/ui';
+import { Alert, Button, EmptyState, PageHeader, PageLoader } from '@/components/ui';
+import { CourseCard } from './CourseCard';
 import { CourseFormDialog } from './CourseFormDialog';
 
 export default function CourseListPage() {
@@ -16,8 +16,9 @@ export default function CourseListPage() {
   return (
     <>
       <PageHeader
-        title="Courses"
+        title="My courses"
         subtitle={user?.role === 'student' ? 'Subjects you are enrolled in.' : undefined}
+        crumbs={[{ label: 'Dashboard', to: '/' }, { label: 'My courses' }]}
         actions={<>
           {canCreate && (
             <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -30,21 +31,10 @@ export default function CourseListPage() {
       {q.isLoading ? <PageLoader /> : q.error ? <Alert>{q.error.message}</Alert> : q.data!.data.length === 0 ? (
         <EmptyState title="No courses yet">{canCreate ? 'Create a course to get started.' : 'You are not enrolled in any course yet.'}</EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {q.data!.data.map((c) => (
-            <Link key={c.id} to={`/courses/${c.id}`} className="group focus:outline-none">
-              <Card className="h-full p-5 transition group-hover:ring-brand-500 group-focus-visible:ring-2 group-focus-visible:ring-brand-500">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-semibold text-brand-700">{c.code}</p>
-                  {c.is_archived && <Badge>Archived</Badge>}
-                </div>
-                <p className="mt-1 font-medium text-slate-900">{c.title}</p>
-                <p className="mt-3 text-xs text-slate-500">
-                  {c.teacher?.full_name}{c.term ? ` · ${c.term.name}` : ''}
-                  {c.students_count !== undefined && user?.role !== 'student' ? ` · ${c.students_count} students` : ''}
-                </p>
-              </Card>
-            </Link>
+            <CourseCard key={c.id} id={c.id} code={c.code} title={c.title} archived={c.is_archived}
+              meta={[c.teacher?.full_name, c.term?.name, c.students_count !== undefined && user?.role !== 'student' ? `${c.students_count} students` : null].filter(Boolean).join(' · ')} />
           ))}
         </div>
       )}

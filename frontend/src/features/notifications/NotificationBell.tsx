@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notificationsApi } from '@/api/notifications';
 import type { AppNotification } from '@/api/types';
+import { ActivityIcon } from '@/components/ActivityIcon';
 import { Spinner, cx } from '@/components/ui';
 import { useServerClock } from '@/hooks/useServerClock';
 import { relativeTime } from '@/lib/time';
 
 const KEY = ['me', 'notifications'];
-const ICON: Record<string, string> = { announcement: '📢', material: '📄', activity: '📝', deadline: '⏰', attendance: '🙋' };
+const ICON: Record<string, string> = { announcement: 'announcement', material: 'material', activity: 'assignment', deadline: 'quiz', attendance: 'attendance', grade: 'grades' };
 
 /** In-app notifications. Polls every minute; opening a notification marks it read and follows its link. */
 export function NotificationBell() {
@@ -40,24 +41,24 @@ export function NotificationBell() {
     <div className="relative" ref={box}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="true"
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="relative rounded-full p-2 text-slate-700 hover:bg-slate-100">
-        <span aria-hidden="true">🔔</span>
+        className="relative rounded-lg p-2 text-ink hover:bg-[#e9ecef]">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4zM10 20a2 2 0 004 0" /></svg>
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 min-w-[1.25rem] rounded-full bg-red-600 px-1 text-center text-xs font-semibold text-white">{unread > 99 ? '99+' : unread}</span>
+          <span className="absolute right-0 top-0 min-w-[1.1rem] rounded-full bg-[#ca3120] px-1 text-center text-xs font-semibold text-white">{unread > 99 ? '99+' : unread}</span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg bg-white shadow-lg ring-1 ring-slate-200">
-          <div className="flex items-center justify-between border-b px-4 py-2">
+        <div className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-black/15 bg-white shadow-lg">
+          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <p className="font-semibold">Notifications</p>
-            {unread > 0 && <button type="button" className="text-xs font-medium text-brand-700 hover:underline" onClick={() => readAll.mutate()}>Mark all read</button>}
+            {unread > 0 && <button type="button" className="text-sm text-brand-600 hover:underline" onClick={() => readAll.mutate()}>Mark all read</button>}
           </div>
           {q.isLoading ? <div className="flex justify-center p-6"><Spinner /></div> : q.data?.data.length ? (
             <ul className="max-h-96 divide-y overflow-y-auto">
               {q.data.data.map((n) => (
                 <li key={n.id}>
-                  <button type="button" onClick={() => openOne(n)} className={cx('flex w-full gap-3 px-4 py-3 text-left text-sm hover:bg-slate-50', !n.read_at && 'bg-brand-50/60')}>
-                    <span aria-hidden="true">{ICON[n.data.kind] ?? '•'}</span>
+                  <button type="button" onClick={() => openOne(n)} className={cx('flex w-full gap-3 px-4 py-3 text-left text-sm hover:bg-[#f1f3f5]', !n.read_at && 'bg-brand-50')}>
+                    <ActivityIcon type={ICON[n.data.kind] ?? 'post'} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className={cx('block', !n.read_at && 'font-semibold')}>{n.data.title}</span>
                       <span className="block text-xs text-slate-500">{n.data.course_code} · {relativeTime(n.created_at, now)}{!n.read_at && <span className="sr-only"> (unread)</span>}</span>
